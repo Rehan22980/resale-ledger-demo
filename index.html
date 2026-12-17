@@ -831,6 +831,7 @@ VIEWS.settings={
       '<p style="font-size:13px">'+counts+'<br>Last backup: <b>'+(s.lastBackup?fmtDate(s.lastBackup):'never')+'</b></p>'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="backup">⬇ Download backup</button><button class="btn" data-act="restore">⬆ Restore from backup</button></div>'+
       '<h3 class="mt">Export to CSV</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="export" data-what="items">Inventory</button><button class="btn sm" data-act="export" data-what="sales">Sales</button><button class="btn sm" data-act="export" data-what="expenses">Expenses</button><button class="btn sm" data-act="export" data-what="trips">Mileage</button></div></div>'+
+    '<div class="card" id="abCard"></div>'+
     '<div class="card"><h3>Sample shop & reset</h3><p class="muted" style="margin-top:0">Explore a fictional shop full of example data. Your own data stays untouched.</p><button class="btn" data-act="sample">🧪 Open sample shop</button>'+
       '<h3 class="mt" style="color:var(--bad)">Danger zone</h3><p class="muted" style="margin-top:0">Delete all your items, sales, expenses and trips from this browser. Download a backup first.</p><button class="btn danger" data-act="wipe">Delete all my data</button></div></div>';
   },
@@ -849,9 +850,9 @@ VIEWS.guide={
       '<div class="step"><div><b>Add your inventory</b><p>Use Quick Add after a sourcing trip: a title and what you paid is enough. Add list price, platform and bin later.</p></div></div>'+
       '<div class="step"><div><b>Record each sale</b><p>When an item sells, press “Sold” next to it (or + Record a sale). Enter the price and shipping — fees and true profit are calculated for you.</p></div></div>'+
       '<div class="step"><div><b>Log expenses & trips</b><p>Add supplies and subscriptions in Expenses, and sourcing drives in Mileage Log.</p></div></div>'+
-      '<div class="step"><div><b>Check your Dashboard & back up</b><p>See this month’s real profit on the Dashboard. Download a backup every week from Settings.</p></div></div>'+
+      '<div class="step"><div><b>Turn on automatic backup</b><p>In Settings & Backup, press “Choose backup folder” (Chrome or Edge). The app then saves a backup there after every change and keeps a dated copy for each day. You can still press “Download backup” any time.</p></div></div><div class="step"><div><b>Check your Dashboard</b><p>See this month’s real profit, best platform and stale items at a glance.</p></div></div>'+
     '</div></div><div><div class="card"><h3>How profit is calculated</h3><p style="margin-top:0"><b>Profit</b> = sale price + shipping the buyer paid − platform fee − promoted/ad fee − your shipping label − other costs − what you paid for the item.</p><p><b>Returned sales</b> count as a loss of the label and any return cost, and the item goes back to your inventory.</p><p style="margin-bottom:0"><b>True profit</b> on the Dashboard also subtracts your business expenses for that month.</p></div>'+
-    '<div class="card mt"><h3>Good to know</h3><ul style="margin:0;padding-left:18px;color:var(--muted)"><li>Works offline. No account, no subscription, no bank login.</li><li>Your data is saved in this browser only. Using a different browser or device? Restore your backup there.</li><li>Clearing browser data / history for files can erase it — keep backups.</li><li>Every screen prints, or “Save as PDF” from the print dialog.</li><li>Works on phone and computer; a computer is best for big lists.</li><li>Tax Summary is a worksheet, not tax advice.</li></ul></div></div></div>';
+    '<div class="card mt"><h3>Good to know</h3><ul style="margin:0;padding-left:18px;color:var(--muted)"><li>Works offline. No account, no subscription, no bank login.</li><li>Your data is saved in this browser only. Using a different browser or device? Restore your backup there.</li><li>Clearing browser data can erase it — keep automatic backup on, or download backups.</li><li>To move to a new computer: Settings → Restore from backup, and pick your latest backup file.</li><li>Every screen prints, or “Save as PDF” from the print dialog.</li><li>Works on phone and computer; a computer is best for big lists.</li><li>Tax Summary is a worksheet, not tax advice.</li></ul></div></div></div>';
   }
 };
 
@@ -1115,6 +1116,98 @@ function init(){
 }
 window.RL.ACTS=ACTS;window.RL.enterSample=enterSample;window.RL.exitSample=exitSample;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
+/* Auto-backup to a folder the user picks (File System Access API — Chrome & Edge on a computer).
+   Writes resale-ledger-latest.json a few seconds after every change, plus one dated copy per day (keeps 30). */
+(function(){
+'use strict';
+const R=window.RL;const {App,$,esc,today}=R;
+const DB='resaleLedgerFS',STORE='handles',KEEP=30;
+const supported=typeof window.showDirectoryPicker==='function';
+const AB={handle:null,perm:'none',status:'',busy:false};
+
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function getH(){try{const db=await idb();return await new Promise(res=>{const q=db.transaction(STORE).objectStore(STORE).get('dir');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);});}catch(e){return null;}}
+async function setH(h){try{const db=await idb();await new Promise(res=>{const tx=db.transaction(STORE,'readwrite');const st=tx.objectStore(STORE);if(h)st.put(h,'dir');else st.delete('dir');tx.oncomplete=()=>res();tx.onerror=()=>res();});}catch(e){}}
+async function perm(h,ask){
+  const o={mode:'readwrite'};
+  try{if(await h.queryPermission(o)==='granted')return 'granted';
+    if(ask&&await h.requestPermission(o)==='granted')return 'granted';return 'prompt';}catch(e){return 'error';}
+}
+function payload(){return JSON.stringify({app:'ResaleLedger',version:1,exported:new Date().toISOString(),data:App.data},null,1);}
+async function writeFile(name,text){const fh=await AB.handle.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(text);await w.close();}
+async function prune(){
+  const names=[];
+  for await (const [n,h] of AB.handle.entries()){if(h.kind==='file'&&/^resale-ledger-backup-\d{4}-\d{2}-\d{2}\.json$/.test(n))names.push(n);}
+  names.sort();while(names.length>KEEP){try{await AB.handle.removeEntry(names.shift());}catch(e){break;}}
+}
+
+const origSave=R.save;
+async function run(force){
+  if(App.sample||window.RL_DEMO||!AB.handle||AB.busy)return false;
+  if(AB.perm!=='granted'){AB.perm=await perm(AB.handle,false);if(AB.perm!=='granted'){refresh();return false;}}
+  AB.busy=true;
+  try{
+    const text=payload();
+    await writeFile('resale-ledger-latest.json',text);
+    const s=App.data.settings;
+    if(force||s.autoBackupDay!==today()){await writeFile('resale-ledger-backup-'+today()+'.json',text);s.autoBackupDay=today();await prune();}
+    s.lastAutoBackup=new Date().toISOString();s.lastBackup=today();
+    origSave();AB.status='ok';
+  }catch(e){AB.status='error';AB.err=e&&e.message||String(e);}
+  AB.busy=false;refresh();return AB.status==='ok';
+}
+
+/* every save schedules an auto-backup */
+let t;
+R.save=function(){origSave();if(AB.handle&&!App.sample){clearTimeout(t);t=setTimeout(()=>run(false),3000);}};
+
+function when(iso){if(!iso)return 'not yet';const d=new Date(iso);return R.fmtDate(d.getFullYear()+'-'+R.pad(d.getMonth()+1)+'-'+R.pad(d.getDate()))+' at '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});}
+function cardHTML(){
+  const s=App.data.settings;
+  let h='<h3>Automatic backup</h3>';
+  if(window.RL_DEMO||App.sample)return h+'<p class="muted" style="margin-top:0">In your own shop, the app can save a backup file into a folder on your computer automatically, every day and after every change.</p>';
+  if(!supported)return h+'<p class="muted" style="margin-top:0">Automatic folder backup works in <b>Chrome</b> and <b>Edge</b> on a computer. In this browser, please use <b>Download backup</b> regularly.</p>';
+  if(!AB.handle)return h+'<p class="muted" style="margin-top:0">Pick a folder once (for example Documents, or a Google Drive / OneDrive / Dropbox folder for an off-computer copy). The app then saves a backup there by itself: the latest copy after every change, plus one dated copy per day (last '+KEEP+' days kept).</p><button class="btn primary" data-act="ab-choose">📁 Choose backup folder</button>';
+  if(AB.perm!=='granted')return h+'<p style="margin-top:0">Auto-backup to <b>'+esc(AB.handle.name)+'</b> is <b>paused</b>. Your browser needs you to allow it again after a restart.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="ab-allow">Allow auto-backup</button><button class="btn" data-act="ab-off">Turn off</button></div>';
+  return h+'<p style="margin-top:0"><span class="pill Sold">● On</span> Saving to folder <b>'+esc(AB.handle.name)+'</b></p>'+
+    '<p class="muted" style="font-size:13px">Last automatic backup: <b>'+when(s.lastAutoBackup)+'</b>'+(AB.status==='error'?'<br><span class="neg">Last try failed: '+esc(AB.err)+'</span>':'')+'<br>Files: <code>resale-ledger-latest.json</code> and <code>resale-ledger-backup-YYYY-MM-DD.json</code></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="ab-now">Back up now</button><button class="btn" data-act="ab-choose">Change folder</button><button class="btn danger" data-act="ab-off">Turn off</button></div>';
+}
+function refresh(){
+  const c=$('#abCard');if(c)c.innerHTML=cardHTML();
+  const old=$('#abBar');if(old)old.remove();
+  if(AB.handle&&AB.perm!=='granted'&&!App.sample&&!window.RL_DEMO){
+    const m=$('#main');if(m){const d=document.createElement('div');d.id='abBar';d.className='sample-bar';d.innerHTML='💾 Auto-backup is paused. Click Allow so the app can keep saving backups to “'+esc(AB.handle.name)+'”.<button class="btn sm primary" data-act="ab-allow">Allow</button>';m.prepend(d);}
+  }
+}
+const origRender=R.render;
+R.render=function(){origRender();refresh();};
+
+const demoGate=f=>el=>{if(window.RL_DEMO||App.sample){(R.ACTS['get-full']||(()=>R.toast('Open your own shop to use auto-backup')))();return;}f(el);};
+Object.assign(R.ACTS,{
+  'ab-choose':demoGate(async()=>{
+    if(!supported){R.toast('Use Chrome or Edge on a computer for auto-backup');return;}
+    try{const h=await window.showDirectoryPicker({id:'resale-ledger',mode:'readwrite',startIn:'documents'});
+      AB.handle=h;AB.perm='granted';await setH(h);App.data.settings.autoBackupFolder=h.name;
+      const ok=await run(true);R.toast(ok?'Auto-backup is on — first backup saved':'Folder chosen, but the backup could not be written');R.render();}
+    catch(e){if(e&&e.name!=='AbortError')R.toast('Could not use that folder');}
+  }),
+  'ab-allow':demoGate(async()=>{if(!AB.handle)return;AB.perm=await perm(AB.handle,true);if(AB.perm==='granted'){await run(false);R.toast('Auto-backup resumed');}R.render();}),
+  'ab-now':demoGate(async()=>{const ok=await run(true);R.toast(ok?'Backup saved to '+AB.handle.name:'Backup failed — try Change folder');}),
+  'ab-off':demoGate(async()=>{AB.handle=null;AB.perm='none';await setH(null);App.data.settings.autoBackupFolder='';origSave();R.toast('Auto-backup turned off');R.render();})
+});
+
+async function start(){
+  if(window.RL_DEMO||!supported)return refresh();
+  const h=await getH();if(!h)return refresh();
+  AB.handle=h;AB.perm=await perm(h,false);
+  refresh();
+  if(AB.perm==='granted')run(false);
+}
+R.AB=AB;R.abRun=run;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(start,50));else setTimeout(start,50);
 })();
 
 </script>
