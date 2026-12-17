@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resale Ledger Demo · Reseller Inventory & Profit Tracker</title>
+<meta name="description" content="Offline reseller inventory and profit tracker. Your data stays on your device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236d4aff'/%3E%3Ctext x='32' y='44' font-size='34' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3ER%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --accent:#6d4aff;--accent-2:#efeaff;--accent-ink:#ffffff;
+  --bg:#f6f5fb;--card:#ffffff;--ink:#1c1b29;--muted:#6b6880;--line:#e6e3f0;
+  --good:#12936b;--good-bg:#e3f6ef;--bad:#d23b4d;--bad-bg:#fde8eb;--warn:#b87300;--warn-bg:#fff3dc;
+  --radius:14px;--shadow:0 1px 2px rgba(20,16,60,.05),0 4px 16px rgba(20,16,60,.05);
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+[data-mode="dark"]{
+  --bg:#14131c;--card:#1e1c2a;--ink:#f1eff8;--muted:#a19db5;--line:#2e2b3e;
+  --good-bg:#123329;--bad-bg:#3a1a20;--warn-bg:#3a2c12;--accent-2:#2a2544;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.app{display:flex;min-height:100vh}
+/* Sidebar */
+.side{width:236px;flex:0 0 236px;background:var(--card);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px}
+.brand .logo{width:38px;height:38px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:17px}
+.brand b{display:block;font-size:15px;letter-spacing:-.2px}
+.brand small{color:var(--muted);font-size:12px}
+.nav-group{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-weight:500;margin:1px 0}
+.nav a:hover{background:var(--accent-2)}
+.nav a.on{background:var(--accent);color:var(--accent-ink)}
+.nav a .ic{width:20px;text-align:center;font-size:15px}
+.nav a .badge{margin-left:auto;background:var(--warn-bg);color:var(--warn);border-radius:20px;font-size:11px;padding:1px 7px;font-weight:700}
+.nav a.on .badge{background:rgba(255,255,255,.25);color:#fff}
+/* Main */
+.main{flex:1;min-width:0;padding:22px 28px 60px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.topbar h1{font-size:24px;margin:0;letter-spacing:-.4px}
+.topbar .sub{color:var(--muted);font-size:13.5px;margin-top:2px}
+.topbar .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn.menu-btn{display:none}
+.sample-bar{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:9px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:500}
+.sample-bar button{margin-left:auto}
+/* Buttons */
+.btn{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.danger{color:var(--bad)}
+.btn.danger:hover{border-color:var(--bad)}
+.btn.sm{padding:4px 9px;font-size:12.5px;border-radius:8px}
+.btn.ghost{border-color:transparent;background:transparent}
+.icon-btn{border:none;background:transparent;cursor:pointer;padding:4px 6px;border-radius:7px;color:var(--muted);font-size:14px}
+.icon-btn:hover{background:var(--accent-2);color:var(--ink)}
+/* Cards & grid */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 12px;font-size:15.5px;letter-spacing:-.2px}
+.card .card-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.card .card-head h3{margin:0}
+.card .card-head .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.span2{grid-column:span 2}
+.mt{margin-top:14px}
+.kpi{padding:16px 18px}
+.kpi .lbl{color:var(--muted);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.kpi .val{font-size:26px;font-weight:750;letter-spacing:-.6px;margin-top:4px}
+.kpi .hint{color:var(--muted);font-size:12.5px;margin-top:2px}
+.kpi.hero{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.kpi.hero .lbl,.kpi.hero .hint{color:rgba(255,255,255,.82)}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.kpi.hero .pos,.kpi.hero .neg{color:inherit}
+/* Tables */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:650;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap;position:sticky;top:0;cursor:default}
+th.sort{cursor:pointer}
+th.sort:hover{color:var(--ink)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--accent-2)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.act{white-space:nowrap;text-align:right;width:1%}
+tfoot td{font-weight:700;background:var(--bg)}
+.empty{text-align:center;color:var(--muted);padding:36px 12px}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.title-cell{font-weight:600;max-width:320px;min-width:180px;white-space:normal}
+.card h3.mt{margin-top:18px}
+.title-cell small{display:block;color:var(--muted);font-weight:400}
+/* Pills */
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:650;background:var(--accent-2);color:var(--accent)}
+.pill.Listed{background:#e5f0ff;color:#2463c9}
+.pill.Unlisted{background:#eeeef2;color:#66657a}
+.pill.Sold{background:var(--good-bg);color:var(--good)}
+.pill.Returned{background:var(--bad-bg);color:var(--bad)}
+.pill.Donated{background:var(--warn-bg);color:var(--warn)}
+[data-mode="dark"] .pill.Listed{background:#16294a;color:#84b2ff}
+[data-mode="dark"] .pill.Unlisted{background:#2b2a36;color:#b4b2c4}
+/* Toolbar */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .grow{flex:1;min-width:180px}
+input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 10px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-2)}
+.toolbar select,.toolbar input{width:auto}
+.toolbar .grow input{width:100%}
+label.f{display:block;font-size:12.5px;font-weight:650;color:var(--muted);margin-bottom:4px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.form .full{grid-column:1/-1}
+.check{display:flex;gap:8px;align-items:center;font-weight:500;cursor:pointer}
+.check input{width:16px;height:16px;accent-color:var(--accent)}
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(15,12,35,.45);display:none;align-items:flex-start;justify-content:center;padding:5vh 14px;z-index:50;overflow-y:auto}
+.overlay.show{display:flex}
+.modal{background:var(--card);border-radius:18px;width:100%;max-width:620px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal.wide{max-width:780px}
+.modal h2{margin:0 0 4px;font-size:19px}
+.modal .mdesc{color:var(--muted);margin:0 0 16px;font-size:13.5px}
+.modal .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.calc-box{background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc-box div small{display:block;color:var(--muted);font-size:11.5px;font-weight:600;text-transform:uppercase}
+.calc-box div b{font-size:16px}
+/* Toast */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:80;font-weight:600;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Charts */
+.chart{width:100%;height:230px}
+.chart text{fill:var(--muted);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bar-row{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.bar-row .nm{width:110px;flex:0 0 110px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-row .track{flex:1;height:10px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:6px}
+.bar-row .v{width:80px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+/* Quick add */
+.qa td{padding:5px 6px}
+.qa input,.qa select{padding:7px 8px}
+/* Guide */
+.steps{counter-reset:s;display:grid;gap:12px}
+.step{display:flex;gap:14px;align-items:flex-start}
+.step:before{counter-increment:s;content:counter(s);flex:0 0 32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800}
+.step b{display:block;margin-bottom:2px}
+.step p{margin:0;color:var(--muted)}
+.note{background:var(--accent-2);border-radius:10px;padding:10px 14px;font-size:13.5px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;box-shadow:0 0 0 1px var(--line)}
+.swatch.on{border-color:var(--card);box-shadow:0 0 0 2px var(--ink)}
+.welcome-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.choice{border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;background:var(--card);text-align:left}
+.choice:hover{border-color:var(--accent);background:var(--accent-2)}
+.choice b{display:block;font-size:15px;margin-bottom:4px}
+.choice span{color:var(--muted);font-size:13px}
+.muted{color:var(--muted)}
+.right{text-align:right}
+.print-only{display:none}
+/* Responsive */
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){
+  .side{position:fixed;left:-260px;z-index:60;transition:left .2s;box-shadow:0 0 40px rgba(0,0,0,.2)}
+  .side.open{left:0}
+  .btn.menu-btn{display:inline-flex}
+  .main{padding:16px 14px 60px}
+  .g2,.g3{grid-template-columns:1fr}
+  .span2{grid-column:auto}
+  .form{grid-template-columns:1fr}
+  .calc-box{grid-template-columns:repeat(2,1fr)}
+  .welcome-choices{grid-template-columns:1fr}
+  .topbar h1{font-size:20px}
+}
+@media (max-width:520px){.g4{grid-template-columns:1fr 1fr}.kpi .val{font-size:21px}}
+@media print{
+  .side,.topbar .actions,.toolbar,.sample-bar,.no-print,td.act,th.act,.menu-btn{display:none!important}
+  .main{padding:0}
+  body{background:#fff;color:#000}
+  .card,.table-wrap{box-shadow:none;border-color:#ccc}
+  .print-only{display:block}
+  .kpi.hero{background:#fff;color:#000;border-color:#ccc}
+  .kpi.hero .lbl,.kpi.hero .hint{color:#555}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="logo" id="logo">R</div><div><b id="shopName">My Resale Shop</b><small>Resale Ledger</small></div></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+<div class="overlay" id="overlay"></div>
+<div class="toast" id="toast"></div>
+<noscript><p style="padding:20px">Please turn on JavaScript to use Resale Ledger.</p></noscript>
+<script>
+window.RL_DEMO={url:"https://www.etsy.com/shop/CelebriaDigital"};
+/* Resale Ledger — Reseller Inventory & Profit Tracker
+   One-file offline app. Data is stored only in this browser (localStorage). */
+(function(){
+'use strict';
+
+const STORE_KEY = 'resaleLedger.v1';
+const APP_NAME = 'Resale Ledger';
+
+const THEMES = [
+  {id:'violet', c:'#6d4aff', l:'#efeaff', d:'#2a2544'},
+  {id:'teal',   c:'#0f8f86', l:'#def5f2', d:'#15332f'},
+  {id:'rose',   c:'#d6336c', l:'#fde6ee', d:'#3d1a27'},
+  {id:'ocean',  c:'#2563eb', l:'#e3ecff', d:'#182743'},
+  {id:'forest', c:'#2f7d32', l:'#e5f3e5', d:'#1a311b'},
+  {id:'amber',  c:'#c2620a', l:'#fdeedd', d:'#3a2712'},
+  {id:'slate',  c:'#3f4a5a', l:'#e8ebf0', d:'#262b33'},
+  {id:'berry',  c:'#8e2bbf', l:'#f4e6fb', d:'#2f1a3b'}
+];
+
+const DEFAULT_PLATFORMS = [
+  {id:'ebay',     name:'eBay',                 pct:13.6, fixed:0.40, onShip:true},
+  {id:'poshmark', name:'Poshmark',             pct:20,   fixed:0,    onShip:false},
+  {id:'mercari',  name:'Mercari',              pct:10,   fixed:0.50, onShip:true},
+  {id:'depop',    name:'Depop',                pct:3.3,  fixed:0.45, onShip:true},
+  {id:'vinted',   name:'Vinted',               pct:0,    fixed:0,    onShip:false},
+  {id:'etsy',     name:'Etsy',                 pct:9.5,  fixed:0.45, onShip:true},
+  {id:'whatnot',  name:'Whatnot',              pct:10.9, fixed:0.30, onShip:false},
+  {id:'fb',       name:'Facebook Marketplace', pct:10,   fixed:0,    onShip:true},
+  {id:'local',    name:'Local / Cash',         pct:0,    fixed:0,    onShip:false}
+];
+
+const ITEM_STATUSES = ['Unlisted','Listed','Sold','Returned','Donated'];
+const CATEGORIES = ['Clothing','Shoes','Bags & Accessories','Jewelry','Home & Decor','Toys & Games','Electronics','Books & Media','Vintage & Collectibles','Kids & Baby','Sports & Outdoors','Other'];
+const SOURCES = ['Thrift store','Garage sale','Estate sale','Retail arbitrage','Online','Wholesale / Lot','Bins / Outlet','Own closet','Other'];
+const CONDITIONS = ['New with tags','New without tags','Like new','Good','Fair','For parts'];
+const EXPENSE_CATS = ['Shipping supplies','Packaging','Platform subscriptions','Promoted listings / Ads','Storage','Equipment','Software & apps','Office supplies','Education','Phone & internet','Other'];
+
+function defaultSettings(){
+  return {shopName:'My Resale Shop', currency:'$', theme:'violet', mode:'light', mileRate:0.70,
+          taxPct:25, staleDays:60, welcomed:false, lastBackup:null};
+}
+function emptyData(){
+  return {settings:defaultSettings(), platforms:JSON.parse(JSON.stringify(DEFAULT_PLATFORMS)), items:[], sales:[], expenses:[], trips:[], skuCounter:1};
+}
+
+/* ---------- utils ---------- */
+const $ = (s,el=document)=>el.querySelector(s);
+const $$ = (s,el=document)=>[...el.querySelectorAll(s)];
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v=>{const n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isFinite(n)?n:0;};
+const round2 = n=>Math.round((n+Number.EPSILON)*100)/100;
+const pad = n=>String(n).padStart(2,'0');
+const today = ()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const ym = d=>(d||'').slice(0,7);
+const yr = d=>(d||'').slice(0,4);
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const monthLabel = k=>{if(!k)return '';const [y,m]=k.split('-');return MONTHS[+m-1]+' '+y;};
+const fmtDate = d=>{if(!d)return '';const [y,m,dd]=d.split('-');return MONTHS[+m-1]+' '+(+dd)+', '+y;};
+const daysBetween = (a,b)=>Math.max(0,Math.round((new Date(b)-new Date(a))/86400000));
+function addDays(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());}
+function money(n,opts={}){
+  const c=App.data.settings.currency||'$';
+  const v=round2(n||0);
+  const s=Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const sign=v<0?'-':(opts.plus&&v>0?'+':'');
+  return sign+c+s;
+}
+const pct = n=>(isFinite(n)?(Math.round(n*10)/10):0)+'%';
+const cls = n=>n>0.004?'pos':(n<-0.004?'neg':'');
+
+/* ---------- persistence ---------- */
+const App = {data:null, sample:false, real:null, page:'home', filters:{}};
+
+function load(){
+  let d=null;
+  try{const raw=localStorage.getItem(STORE_KEY); if(raw) d=JSON.parse(raw);}catch(e){d=null;}
+  App.data = normalize(d||emptyData());
+}
+function normalize(d){
+  const base=emptyData();
+  d.settings=Object.assign(base.settings,d.settings||{});
+  d.platforms=Array.isArray(d.platforms)&&d.platforms.length?d.platforms:base.platforms;
+  ['items','sales','expenses','trips'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[];});
+  d.skuCounter=d.skuCounter||(d.items.length+1);
+  return d;
+}
+function save(){
+  if(App.sample) return; // sample shop is never saved
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(App.data));}
+  catch(e){toast('Could not save — browser storage is full or blocked. Download a backup.');}
+}
+
+/* ---------- money math ---------- */
+function platformById(id){return App.data.platforms.find(p=>p.id===id)||{id:id,name:id||'—',pct:0,fixed:0,onShip:false};}
+function itemById(id){return App.data.items.find(i=>i.id===id);}
+function calcFee(platformId,price,shipCharged){
+  const p=platformById(platformId);
+  const base=num(price)+(p.onShip?num(shipCharged):0);
+  if(base<=0) return 0;
+  return round2(base*num(p.pct)/100+num(p.fixed));
+}
+/* Full breakdown for one sale */
+function saleCalc(s){
+  const item=s.itemId?itemById(s.itemId):null;
+  const cogs=item?num(item.cost):num(s.cost);
+  const price=num(s.price), ship=num(s.shipCharged);
+  const fee=(s.feeOverride!==''&&s.feeOverride!=null)?num(s.feeOverride):calcFee(s.platform,price,ship);
+  const label=num(s.labelCost), promo=num(s.promoFee), other=num(s.otherCost);
+  if(s.returned){
+    // refunded sale: revenue reversed, fees usually refunded, label & extra costs are lost
+    const lost=label+num(s.returnCost)+other;
+    return {revenue:0,gross:0,cogs:0,fee:0,label,promo,other,ship:0,net:round2(-lost),roi:0,margin:0,returned:true,refund:price+ship};
+  }
+  const revenue=price+ship;
+  const net=round2(revenue-fee-label-promo-other-cogs);
+  return {revenue,gross:revenue,cogs,fee,label,promo,other,ship,net,
+    roi:cogs>0?net/cogs*100:0, margin:revenue>0?net/revenue*100:0, returned:false};
+}
+function saleTitle(s){const it=s.itemId?itemById(s.itemId):null;return it?it.title:(s.title||'Item');}
+
+/* Aggregate a list of sales */
+function sumSales(list){
+  const t={count:0,revenue:0,cogs:0,fees:0,label:0,promo:0,other:0,net:0,returns:0,returnLoss:0};
+  list.forEach(s=>{const c=saleCalc(s);
+    if(c.returned){t.returns++;t.returnLoss+=-c.net;t.net+=c.net;t.label+=c.label;t.other+=c.other;return;}
+    t.count++;t.revenue+=c.revenue;t.cogs+=c.cogs;t.fees+=c.fee;t.label+=c.label;t.promo+=c.promo;t.other+=c.other;t.net+=c.net;});
+  return t;
+}
+const salesIn = pred=>App.data.sales.filter(pred);
+const expIn = pred=>App.data.expenses.filter(pred);
+const tripsIn = pred=>App.data.trips.filter(pred);
+const sumAmt = (l,f='amount')=>l.reduce((a,x)=>a+num(x[f]),0);
+function mileDeduction(list){return sumAmt(list,'miles')*num(App.data.settings.mileRate);}
+
+function inventoryOnHand(){return App.data.items.filter(i=>i.status==='Listed'||i.status==='Unlisted');}
+function staleItems(days){
+  const d=days||num(App.data.settings.staleDays)||60;
+  const t=today();
+  return App.data.items.filter(i=>i.status==='Listed').map(i=>({...i,age:daysBetween(i.listedDate||i.buyDate||t,t)})).filter(i=>i.age>=d).sort((a,b)=>b.age-a.age);
+}
+function avgDaysToSell(list){
+  const arr=list.filter(s=>!s.returned&&s.itemId).map(s=>{const it=itemById(s.itemId);return it?daysBetween(it.listedDate||it.buyDate||s.date,s.date):null;}).filter(x=>x!=null);
+  return arr.length?Math.round(arr.reduce((a,b)=>a+b,0)/arr.length):0;
+}
+function nextSku(){const n=App.data.skuCounter++;return 'RL-'+String(n).padStart(4,'0');}
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);}
+
+/* ---------- theme ---------- */
+function applyTheme(){
+  const s=App.data.settings;const th=THEMES.find(t=>t.id===s.theme)||THEMES[0];
+  const r=document.documentElement;
+  r.setAttribute('data-mode',s.mode==='dark'?'dark':'light');
+  r.style.setProperty('--accent',th.c);
+  r.style.setProperty('--accent-2',s.mode==='dark'?th.d:th.l);
+}
+
+/* ---------- CSV ---------- */
+function toCSV(rows){
+  return rows.map(r=>r.map(v=>{const s=String(v==null?'':v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}).join(',')).join('\n');
+}
+function parseCSV(text){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}
+    else f+=c;}
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows.filter(r=>r.some(x=>x.trim()!==''));
+}
+function download(name,content,type){
+  const blob=new Blob([content],{type:type||'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function normDate(v){
+  v=String(v||'').trim();if(!v)return today();
+  if(/^\d{4}-\d{2}-\d{2}/.test(v))return v.slice(0,10);
+  const m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(+m[1])+'-'+pad(+m[2]);}
+  const d=new Date(v);if(!isNaN(d))return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  return today();
+}
+
+Object.assign(window,{RL:{App,STORE_KEY,APP_NAME,THEMES,DEFAULT_PLATFORMS,ITEM_STATUSES,CATEGORIES,SOURCES,CONDITIONS,EXPENSE_CATS,
+  defaultSettings,emptyData,$,$$,uid,esc,num,round2,pad,today,ym,yr,MONTHS,monthLabel,fmtDate,daysBetween,addDays,money,pct,cls,
+  load,save,normalize,platformById,itemById,calcFee,saleCalc,saleTitle,sumSales,salesIn,expIn,tripsIn,sumAmt,mileDeduction,
+  inventoryOnHand,staleItems,avgDaysToSell,nextSku,toast,applyTheme,toCSV,parseCSV,download,normDate}});
+})();
+
+/* Fictional sample shop for exploring the app. Never saved. */
+(function(){
+'use strict';
+const R=window.RL;
+function makeSample(){
+  const d=R.emptyData();
+  d.settings.shopName='Second Spin Resale (Sample)';
+  d.settings.welcomed=true;
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  const t=R.today();
+  const products=[
+    ['Levi\'s 501 Vintage Jeans','Clothing','Levi\'s'],['Patagonia Better Sweater Fleece','Clothing','Patagonia'],
+    ['Nike Air Max 90 Sneakers','Shoes','Nike'],['Coach Leather Crossbody Bag','Bags & Accessories','Coach'],
+    ['Pyrex Spring Blossom Bowl Set','Home & Decor','Pyrex'],['LEGO Star Wars Set (Complete)','Toys & Games','LEGO'],
+    ['Lululemon Align Leggings','Clothing','Lululemon'],['Dr. Martens 1460 Boots','Shoes','Dr. Martens'],
+    ['Vintage Harley-Davidson Tee','Vintage & Collectibles','Harley-Davidson'],['Le Creuset Dutch Oven','Home & Decor','Le Creuset'],
+    ['Nintendo Switch Games Lot','Electronics','Nintendo'],['Free People Maxi Dress','Clothing','Free People'],
+    ['Carhartt Detroit Jacket','Clothing','Carhartt'],['Sterling Silver Charm Bracelet','Jewelry','Unbranded'],
+    ['Pendleton Wool Blanket','Home & Decor','Pendleton'],['Hardcover Book Bundle (10)','Books & Media','Mixed'],
+    ['North Face Nuptse Puffer','Clothing','The North Face'],['Kate Spade Wallet','Bags & Accessories','Kate Spade'],
+    ['Vintage Polaroid Camera','Electronics','Polaroid'],['Hanna Andersson Kids Pajamas','Kids & Baby','Hanna Andersson'],
+    ['Yeti Rambler Tumbler','Sports & Outdoors','Yeti'],['Ralph Lauren Oxford Shirt','Clothing','Ralph Lauren'],
+    ['Birkenstock Arizona Sandals','Shoes','Birkenstock'],['Fiesta Ware Pitcher','Home & Decor','Fiesta']
+  ];
+  const plats=['ebay','ebay','poshmark','mercari','depop','etsy','whatnot','fb'];
+  const sizes=['XS','S','M','L','XL','32x30','8','9.5','One size',''];
+  for(let i=0;i<62;i++){
+    const p=pick(products);const daysAgo=Math.floor(rnd()*330)+3;
+    const buy=R.addDays(t,-daysAgo);const cost=R.round2(2+rnd()*26);
+    const mult=2.2+rnd()*4.2;const list=Math.round(cost*mult)+0.99-1;
+    const listed=R.addDays(buy,Math.floor(rnd()*6));
+    const item={id:R.uid()+i,sku:'RL-'+String(i+1).padStart(4,'0'),title:p[0],category:p[1],brand:p[2],size:p[1]==='Clothing'?pick(['XS','S','M','L','XL']):p[1]==='Shoes'?pick(['7','8','8.5','9.5','10','11']):'',
+      condition:pick(R.CONDITIONS.slice(1,5)),source:pick(R.SOURCES.slice(0,7)),buyDate:buy,cost,listPrice:R.round2(list),
+      platform:pick(plats),status:'Listed',bin:'Bin '+String.fromCharCode(65+Math.floor(rnd()*6))+Math.ceil(rnd()*4),
+      listedDate:listed,notes:''};
+    if(rnd()<0.08){item.status='Unlisted';item.listedDate='';}
+    d.items.push(item);
+    const age=R.daysBetween(listed,t);
+    if(item.status==='Listed'&&rnd()<0.68&&age>4){
+      const sold=R.addDays(listed,Math.min(age-1,Math.floor(rnd()*Math.min(age,80))+1));
+      const price=R.round2(item.listPrice*(0.78+rnd()*0.22));
+      const ship=['poshmark','vinted','local'].includes(item.platform)?0:R.round2(rnd()<0.5?0:6+rnd()*6);
+      const s={id:R.uid()+'s'+i,itemId:item.id,date:sold,platform:item.platform,price,shipCharged:ship,
+        labelCost:item.platform==='poshmark'||item.platform==='fb'?0:R.round2(4.5+rnd()*7),promoFee:rnd()<0.3?R.round2(price*0.05):0,
+        otherCost:0,feeOverride:'',returned:false,returnCost:0,buyer:'',notes:''};
+      if(rnd()<0.05){s.returned=true;s.returnCost=R.round2(5+rnd()*5);}
+      else item.status='Sold';
+      d.sales.push(s);
+    }
+  }
+  d.skuCounter=63;
+  for(let m=0;m<11;m++){
+    const base=R.addDays(t,-m*30-5);
+    d.expenses.push({id:R.uid()+'e'+m,date:base,category:'Shipping supplies',amount:R.round2(14+rnd()*20),note:'Poly mailers & tape'});
+    d.expenses.push({id:R.uid()+'f'+m,date:R.addDays(base,-3),category:'Platform subscriptions',amount:7.95,note:'eBay store'});
+    if(rnd()<0.5)d.expenses.push({id:R.uid()+'g'+m,date:R.addDays(base,-9),category:'Promoted listings / Ads',amount:R.round2(5+rnd()*15),note:'Boosted listings'});
+    for(let k=0;k<3;k++)d.trips.push({id:R.uid()+'t'+m+k,date:R.addDays(base,-k*7),from:'Home',to:pick(['Goodwill','Estate sale','Garage sales','Post office','Salvation Army','Flea market']),purpose:pick(['Sourcing','Sourcing','Shipping drop-off']),miles:R.round2(6+rnd()*28)});
+  }
+  d.expenses.push({id:R.uid()+'x',date:R.addDays(t,-120),category:'Equipment',amount:39.99,note:'Shipping scale'});
+  return d;
+}
+window.RL.makeSample=makeSample;
+})();
+
+(function(){
+'use strict';
+const R=window.RL;const {App,$,$$,esc,num,money,pct,cls,today,ym,yr,monthLabel,fmtDate}=R;
+
+/* ================= NAV ================= */
+const PAGES=[
+  {id:'home',      g:'Overview', ic:'⌂', t:'Dashboard',        sub:'Your real profit at a glance'},
+  {id:'inventory', g:'Overview', ic:'▤', t:'Inventory',        sub:'Every item you own, what it cost and where it is'},
+  {id:'quickadd',  g:'Overview', ic:'＋', t:'Quick Add',        sub:'Type a title and cost, press Enter — the next row is ready'},
+  {id:'sales',     g:'Overview', ic:'$', t:'Sales',            sub:'Every sale with fees, shipping and true profit'},
+  {id:'stale',     g:'Overview', ic:'⏳', t:'Stale Inventory',  sub:'Items that have been listed too long'},
+  {id:'expenses',  g:'Money',    ic:'≡', t:'Expenses',         sub:'Supplies, subscriptions and other business costs'},
+  {id:'mileage',   g:'Money',    ic:'➜', t:'Mileage Log',      sub:'Sourcing and shipping trips'},
+  {id:'calc',      g:'Money',    ic:'⌗', t:'Pricing Calculator',sub:'Know your profit before you list'},
+  {id:'platforms', g:'Money',    ic:'◎', t:'Platforms & Fees', sub:'Fee settings used for every sale'},
+  {id:'pl',        g:'Reports',  ic:'▥', t:'Profit & Loss',    sub:'Month by month and by platform'},
+  {id:'tax',       g:'Reports',  ic:'§', t:'Tax Summary',      sub:'Yearly totals for tax time'},
+  {id:'settings',  g:'App',      ic:'⚙', t:'Settings & Backup',sub:'Your shop, theme and data'},
+  {id:'guide',     g:'App',      ic:'?', t:'How to Use',       sub:'Get started in 5 minutes'}
+];
+
+function renderNav(){
+  const groups=[...new Set(PAGES.map(p=>p.g))];
+  const stale=R.staleItems().length;
+  $('#nav').innerHTML=groups.map(g=>'<div class="nav-group">'+g+'</div>'+PAGES.filter(p=>p.g===g).map(p=>
+    '<a href="#'+p.id+'" class="'+(App.page===p.id?'on':'')+'"><span class="ic">'+p.ic+'</span>'+p.t+
+    (p.id==='stale'&&stale?'<span class="badge">'+stale+'</span>':'')+'</a>').join('')).join('');
+  $('#shopName').textContent=App.data.settings.shopName||'My Resale Shop';
+  $('#logo').textContent=(App.data.settings.shopName||'R').trim().charAt(0).toUpperCase()||'R';
+}
+
+function render(){
+  const p=PAGES.find(x=>x.id===App.page)||PAGES[0];
+  App.page=p.id;
+  renderNav();
+  document.title=p.t+' · '+R.APP_NAME;
+  const acts=(VIEWS[p.id].actions||(()=>''))();
+  $('#main').innerHTML=
+    (window.RL_DEMO?'<div class="sample-bar">🧪 Free demo — click around, record a sale, add items. Nothing here is saved.<button class="btn sm primary" data-act="get-full">Get the full app</button></div>':App.sample?'<div class="sample-bar">🧪 Sample mode — a fictional shop to explore. Nothing you do here is saved.<button class="btn sm" data-act="exit-sample">Go to my shop</button></div>':'')+
+    '<div class="topbar"><button class="btn menu-btn" data-act="menu">☰</button><div><h1>'+p.t+'</h1><div class="sub">'+p.sub+'</div></div><div class="actions">'+acts+'</div></div>'+
+    '<div class="print-only"><b>'+esc(App.data.settings.shopName)+'</b> · '+p.t+' · printed '+fmtDate(today())+'</div>'+
+    VIEWS[p.id].render();
+  if(VIEWS[p.id].mount) VIEWS[p.id].mount();
+  $('#side').classList.remove('open');
+}
+
+/* ================= helpers ================= */
+const opt=(arr,sel)=>arr.map(v=>{const val=typeof v==='object'?v.v:v,lab=typeof v==='object'?v.l:v;return '<option value="'+esc(val)+'"'+(String(val)===String(sel)?' selected':'')+'>'+esc(lab)+'</option>';}).join('');
+const platOpts=sel=>opt(App.data.platforms.map(p=>({v:p.id,l:p.name})),sel);
+function years(){
+  const set=new Set([yr(today())]);
+  App.data.sales.forEach(s=>set.add(yr(s.date)));App.data.expenses.forEach(s=>set.add(yr(s.date)));App.data.trips.forEach(s=>set.add(yr(s.date)));
+  return [...set].filter(Boolean).sort().reverse();
+}
+function months(){
+  const set=new Set([ym(today())]);App.data.sales.forEach(s=>set.add(ym(s.date)));App.data.expenses.forEach(s=>set.add(ym(s.date)));
+  return [...set].filter(Boolean).sort().reverse();
+}
+const F=(k,d)=>App.filters[k]!==undefined?App.filters[k]:d;
+function empty(title,text,btn){return '<div class="empty"><b>'+title+'</b>'+text+(btn?'<div class="mt">'+btn+'</div>':'')+'</div>';}
+function kpi(lbl,val,hint,extra){return '<div class="card kpi '+(extra||'')+'"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div>'+(hint?'<div class="hint">'+hint+'</div>':'')+'</div>';}
+function sortRows(rows,key,getters){
+  const s=App.filters[key];if(!s)return rows;const [f,dir]=s.split(':');const g=getters[f];if(!g)return rows;
+  return rows.slice().sort((a,b)=>{const x=g(a),y=g(b);return (x>y?1:x<y?-1:0)*(dir==='d'?-1:1);});
+}
+function th(label,key,field,numc){
+  const s=App.filters[key]||'';const on=s.split(':')[0]===field;const arrow=on?(s.endsWith(':d')?' ↓':' ↑'):'';
+  return '<th class="sort'+(numc?' num':'')+'" data-sort="'+key+'" data-field="'+field+'">'+label+arrow+'</th>';
+}
+
+/* ================= charts (pure SVG) ================= */
+function barChart(labels,values,opts={}){
+  const W=640,H=230,pl=48,pb=26,pt=12,pr=8;
+  const max=Math.max(1,...values.map(v=>Math.max(0,v))),min=Math.min(0,...values);
+  const span=max-min||1;const y=v=>pt+(H-pt-pb)*(max-v)/span;const bw=(W-pl-pr)/labels.length;
+  let g='';
+  for(let i=0;i<=4;i++){const v=min+span*i/4;const yy=y(v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(yy+4)+'" text-anchor="end">'+esc(shortMoney(v))+'</text>';}
+  values.forEach((v,i)=>{const x=pl+i*bw+bw*0.18,w=bw*0.64;const y0=y(0),y1=y(v);
+    g+='<rect x="'+x+'" y="'+Math.min(y0,y1)+'" width="'+w+'" height="'+Math.max(1,Math.abs(y1-y0))+'" rx="4" fill="'+(v<0?'var(--bad)':'var(--accent)')+'"><title>'+esc(labels[i])+': '+esc(money(v))+'</title></rect>';
+    g+='<text x="'+(x+w/2)+'" y="'+(H-8)+'" text-anchor="middle">'+esc(labels[i])+'</text>';});
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+esc(opts.label||'chart')+'">'+g+'</svg>';
+}
+function shortMoney(v){const c=App.data.settings.currency;const a=Math.abs(v);const s=a>=1000?(a/1000).toFixed(a>=10000?0:1)+'k':Math.round(a);return (v<0?'-':'')+c+s;}
+function hbars(rows){
+  const max=Math.max(1,...rows.map(r=>Math.abs(r.v)));
+  return rows.map(r=>'<div class="bar-row"><div class="nm" title="'+esc(r.n)+'">'+esc(r.n)+'</div><div class="track"><div class="fill" style="width:'+(Math.abs(r.v)/max*100)+'%;'+(r.v<0?'background:var(--bad)':'')+'"></div></div><div class="v '+cls(r.v)+'">'+money(r.v)+'</div></div>').join('');
+}
+
+/* ================= VIEWS ================= */
+const VIEWS={};
+
+/* ---- Dashboard ---- */
+VIEWS.home={
+  actions:()=>'<button class="btn" data-act="print">⎙ Print</button><button class="btn" data-act="new-item">+ Inventory</button><button class="btn primary" data-act="new-sale">+ Record a sale</button>',
+  render(){
+    const m=F('homeMonth',ym(today()));
+    const ms=R.sumSales(R.salesIn(s=>ym(s.date)===m));
+    const exp=R.sumAmt(R.expIn(e=>ym(e.date)===m));
+    const miles=R.mileDeduction(R.tripsIn(t=>ym(t.date)===m));
+    const netAfter=ms.net-exp;
+    const onHand=R.inventoryOnHand();const invCost=R.sumAmt(onHand,'cost');const invList=R.sumAmt(onHand.filter(i=>i.status==='Listed'),'listPrice');
+    const y=yr(today());const ys=R.sumSales(R.salesIn(s=>yr(s.date)===y));const yexp=R.sumAmt(R.expIn(e=>yr(e.date)===y));
+    // last 12 months
+    const labels=[],vals=[];const base=new Date();base.setDate(1);
+    for(let i=11;i>=0;i--){const d=new Date(base.getFullYear(),base.getMonth()-i,1);const k=d.getFullYear()+'-'+R.pad(d.getMonth()+1);
+      labels.push(R.MONTHS[d.getMonth()]);vals.push(R.sumSales(R.salesIn(s=>ym(s.date)===k)).net-R.sumAmt(R.expIn(e=>ym(e.date)===k)));}
+    const byPlat=App.data.platforms.map(p=>({n:p.name,v:R.sumSales(R.salesIn(s=>ym(s.date)===m&&s.platform===p.id)).net})).filter(r=>Math.abs(r.v)>0.001).sort((a,b)=>b.v-a.v);
+    const recent=App.data.sales.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+    const stale=R.staleItems();
+    const isEmpty=!App.data.items.length&&!App.data.sales.length;
+    return (isEmpty?'<div class="card" style="margin-bottom:14px"><h3>👋 Welcome to '+esc(App.data.settings.shopName)+'</h3><p class="muted" style="margin:0 0 12px">Start by adding a few items you bought. When one sells, record the sale — fees, shipping and your true profit are worked out for you.</p><button class="btn primary" data-act="go" data-p="quickadd">Add my inventory</button> <button class="btn" data-act="sample">Explore the sample shop</button></div>':'')+
+    '<div class="toolbar"><label class="muted" style="font-weight:600">Month</label><select data-filter="homeMonth">'+opt(months().map(k=>({v:k,l:monthLabel(k)})),m)+'</select></div>'+
+    '<div class="grid g4">'+
+      kpi('True profit · '+monthLabel(m),'<span>'+money(netAfter)+'</span>','After fees, shipping, cost of goods & expenses','hero')+
+      kpi('Revenue',money(ms.revenue),ms.count+' item'+(ms.count===1?'':'s')+' sold')+
+      kpi('Fees + shipping',money(ms.fees+ms.label+ms.promo),'Platform '+money(ms.fees)+' · Labels '+money(ms.label))+
+      kpi('Avg profit / item','<span class="'+cls(ms.count?ms.net/ms.count:0)+'">'+money(ms.count?ms.net/ms.count:0)+'</span>','Avg ROI '+pct(ms.cogs?ms.net/ms.cogs*100:0))+
+    '</div>'+
+    '<div class="grid g4 mt">'+
+      kpi('Inventory on hand',onHand.length+' items','Cost '+money(invCost)+' · Listed value '+money(invList))+
+      kpi('Avg days to sell',R.avgDaysToSell(R.salesIn(s=>yr(s.date)===y))+' days','This year')+
+      kpi(y+' profit','<span class="'+cls(ys.net-yexp)+'">'+money(ys.net-yexp)+'</span>','Revenue '+money(ys.revenue))+
+      kpi('Mileage deduction',money(miles),'This month · '+R.round2(R.sumAmt(R.tripsIn(t=>ym(t.date)===m),'miles'))+' mi')+
+    '</div>'+
+    '<div class="grid g3 mt"><div class="card span2"><div class="card-head"><h3>Profit — last 12 months</h3></div>'+barChart(labels,vals,{label:'Monthly profit'})+'</div>'+
+    '<div class="card"><h3>Profit by platform · '+monthLabel(m)+'</h3>'+(byPlat.length?hbars(byPlat):'<p class="muted">No sales this month yet.</p>')+'</div></div>'+
+    '<div class="grid g3 mt"><div class="card span2"><div class="card-head"><h3>Recent sales</h3><div class="right"><button class="btn sm" data-act="go" data-p="sales">View all</button></div></div>'+
+      (recent.length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>Item</th><th>Platform</th><th class="num">Sold for</th><th class="num">Profit</th></tr></thead><tbody>'+
+      recent.map(s=>{const c=R.saleCalc(s);return '<tr><td>'+fmtDate(s.date)+'</td><td class="title-cell">'+esc(R.saleTitle(s))+(s.returned?' <span class="pill Returned">Returned</span>':'')+'</td><td>'+esc(R.platformById(s.platform).name)+'</td><td class="num">'+money(num(s.price)+num(s.shipCharged))+'</td><td class="num '+cls(c.net)+'">'+money(c.net)+'</td></tr>';}).join('')+'</tbody></table></div>':empty('No sales yet','Record your first sale and it will show here.'))+
+    '</div><div class="card"><div class="card-head"><h3>Needs attention</h3></div>'+
+      (stale.length?'<p style="margin:0 0 10px"><b>'+stale.length+'</b> item'+(stale.length>1?'s have':' has')+' been listed '+App.data.settings.staleDays+'+ days.</p>'+stale.slice(0,4).map(i=>'<div class="bar-row"><div class="nm" style="width:auto;flex:1">'+esc(i.title)+'</div><span class="pill Donated">'+i.age+'d</span></div>').join('')+'<button class="btn sm mt" data-act="go" data-p="stale">Review stale items</button>':'<p class="muted">Nothing stale. Nice work! 🎉</p>')+
+      '<hr style="border:none;border-top:1px solid var(--line);margin:14px 0"><p class="muted" style="margin:0;font-size:13px">Last backup: <b>'+(App.data.settings.lastBackup?fmtDate(App.data.settings.lastBackup):'never')+'</b></p><button class="btn sm mt" data-act="backup">⬇ Download backup</button>'+
+    '</div></div>';
+  }
+};
+
+/* ---- Inventory ---- */
+const itemGet={sku:i=>i.sku||'',title:i=>(i.title||'').toLowerCase(),cost:i=>num(i.cost),list:i=>num(i.listPrice),date:i=>i.buyDate||'',status:i=>i.status,age:i=>i.listedDate?R.daysBetween(i.listedDate,today()):-1};
+VIEWS.inventory={
+  actions:()=>'<button class="btn" data-act="export" data-what="items">⬇ CSV</button><button class="btn" data-act="go" data-p="quickadd">Quick add</button><button class="btn primary" data-act="new-item">+ Add item</button>',
+  render(){
+    const q=(F('invQ','')).toLowerCase(),st=F('invStatus','active'),pl=F('invPlat',''),cat=F('invCat','');
+    let rows=App.data.items.filter(i=>{
+      if(st==='active'&&!(i.status==='Listed'||i.status==='Unlisted'))return false;
+      if(st!=='active'&&st!=='all'&&i.status!==st)return false;
+      if(pl&&i.platform!==pl)return false; if(cat&&i.category!==cat)return false;
+      if(q&&!((i.title+' '+i.sku+' '+i.brand+' '+i.bin+' '+i.size+' '+i.notes).toLowerCase().includes(q)))return false;return true;});
+    rows=App.filters.invSort?sortRows(rows,'invSort',itemGet):rows.slice().sort((a,b)=>(b.buyDate||'').localeCompare(a.buyDate||''));
+    const totCost=R.sumAmt(rows,'cost'),totList=R.sumAmt(rows,'listPrice');
+    return '<div class="toolbar"><div class="grow"><input type="search" placeholder="Search title, SKU, brand, bin…" data-filter="invQ" value="'+esc(F('invQ',''))+'"></div>'+
+      '<select data-filter="invStatus">'+opt([{v:'active',l:'On hand (Listed + Unlisted)'},{v:'all',l:'All items'}].concat(R.ITEM_STATUSES),st)+'</select>'+
+      '<select data-filter="invPlat"><option value="">All platforms</option>'+platOpts(pl)+'</select>'+
+      '<select data-filter="invCat"><option value="">All categories</option>'+opt(R.CATEGORIES,cat)+'</select></div>'+
+      (rows.length?'<div class="table-wrap"><table><thead><tr>'+th('SKU','invSort','sku')+th('Item','invSort','title')+th('Status','invSort','status')+'<th>Platform</th><th>Bin</th>'+th('Bought','invSort','date')+th('Cost','invSort','cost',1)+th('List price','invSort','list',1)+th('Days listed','invSort','age',1)+'<th class="act"></th></tr></thead><tbody>'+
+      rows.map(i=>{const age=i.listedDate&&(i.status==='Listed')?R.daysBetween(i.listedDate,today()):'';return '<tr><td class="muted">'+esc(i.sku)+'</td><td class="title-cell">'+esc(i.title)+'<small>'+esc([i.brand,i.size,i.condition].filter(Boolean).join(' · '))+'</small></td><td><span class="pill '+esc(i.status)+'">'+esc(i.status)+'</span></td><td>'+esc(i.platform?R.platformById(i.platform).name:'—')+'</td><td>'+esc(i.bin||'')+'</td><td>'+fmtDate(i.buyDate)+'</td><td class="num">'+money(i.cost)+'</td><td class="num">'+(num(i.listPrice)?money(i.listPrice):'—')+'</td><td class="num">'+(age!==''?age:'')+'</td><td class="act">'+
+        (i.status==='Listed'||i.status==='Unlisted'?'<button class="btn sm" data-act="sell" data-id="'+i.id+'">Sold</button> ':'')+'<button class="icon-btn" title="Edit" data-act="edit-item" data-id="'+i.id+'">✎</button><button class="icon-btn" title="Delete" data-act="del-item" data-id="'+i.id+'">🗑</button></td></tr>';}).join('')+
+      '</tbody><tfoot><tr><td colspan="6">'+rows.length+' item'+(rows.length===1?'':'s')+'</td><td class="num">'+money(totCost)+'</td><td class="num">'+money(totList)+'</td><td colspan="2"></td></tr></tfoot></table></div>'
+      :'<div class="card">'+empty('No items here',App.data.items.length?'Try a different filter.':'Add the things you bought to start tracking.','<button class="btn primary" data-act="new-item">+ Add item</button>')+'</div>');
+  }
+};
+
+/* ---- Quick add ---- */
+VIEWS.quickadd={
+  render(){
+    return '<div class="card"><p class="muted" style="margin-top:0">Fast entry for a big haul. A title and what you paid is enough — you can add details later in Inventory. Press <b>Enter</b> in any box to add the row.</p>'+
+    '<div class="grid g4" style="margin-bottom:12px"><div><label class="f">Bought on</label><input type="date" id="qaDate" value="'+today()+'"></div><div><label class="f">Source</label><select id="qaSource">'+opt(R.SOURCES,'Thrift store')+'</select></div><div><label class="f">Default status</label><select id="qaStatus">'+opt(['Unlisted','Listed'],'Unlisted')+'</select></div><div><label class="f">Bin / location</label><input type="text" id="qaBin" placeholder="e.g. Bin A1"></div></div>'+
+    '<div class="table-wrap"><table class="qa"><thead><tr><th style="width:42%">Title</th><th>Category</th><th>Cost</th><th>List price</th><th class="act"></th></tr></thead><tbody id="qaRows"></tbody>'+
+    '<tbody><tr><td><input type="text" id="qaTitle" placeholder="e.g. Vintage denim jacket"></td><td><select id="qaCat">'+opt(R.CATEGORIES,'Clothing')+'</select></td><td><input type="number" step="0.01" min="0" id="qaCost" placeholder="0.00"></td><td><input type="number" step="0.01" min="0" id="qaList" placeholder="optional"></td><td class="act"><button class="btn primary sm" data-act="qa-add">Add</button></td></tr></tbody></table></div>'+
+    '<p class="muted" id="qaCount" style="margin-bottom:0"></p></div>';
+  },
+  mount(){
+    App.qa=App.qa||[];drawQA();
+    $$('#qaTitle,#qaCost,#qaList').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();qaAdd();}}));
+    $('#qaTitle').focus();
+  }
+};
+function drawQA(){
+  const list=App.data.items.filter(i=>App.qa.includes(i.id));
+  $('#qaRows').innerHTML=list.map(i=>'<tr><td class="title-cell">'+esc(i.title)+'<small>'+esc(i.sku)+'</small></td><td>'+esc(i.category)+'</td><td class="num">'+money(i.cost)+'</td><td class="num">'+(num(i.listPrice)?money(i.listPrice):'—')+'</td><td class="act"><button class="icon-btn" data-act="edit-item" data-id="'+i.id+'">✎</button></td></tr>').join('');
+  $('#qaCount').textContent=list.length?list.length+' item(s) added this session · total cost '+money(R.sumAmt(list,'cost')):'';
+}
+function qaAdd(){
+  const title=$('#qaTitle').value.trim();if(!title){$('#qaTitle').focus();return;}
+  const status=$('#qaStatus').value;
+  const it={id:R.uid(),sku:R.nextSku(),title,category:$('#qaCat').value,brand:'',size:'',condition:'Good',source:$('#qaSource').value,
+    buyDate:$('#qaDate').value||today(),cost:R.round2(num($('#qaCost').value)),listPrice:R.round2(num($('#qaList').value)),platform:'',status,
+    bin:$('#qaBin').value.trim(),listedDate:status==='Listed'?today():'',notes:''};
+  App.data.items.push(it);App.qa.push(it.id);R.save();
+  $('#qaTitle').value='';$('#qaCost').value='';$('#qaList').value='';$('#qaTitle').focus();drawQA();renderNav();
+}
+
+/* ---- Sales ---- */
+const saleGet={date:s=>s.date,title:s=>R.saleTitle(s).toLowerCase(),price:s=>num(s.price)+num(s.shipCharged),fee:s=>R.saleCalc(s).fee,net:s=>R.saleCalc(s).net,roi:s=>R.saleCalc(s).roi};
+VIEWS.sales={
+  actions:()=>'<button class="btn" data-act="export" data-what="sales">⬇ CSV</button><button class="btn" data-act="print">⎙ Print</button><button class="btn primary" data-act="new-sale">+ Record a sale</button>',
+  render(){
+    const m=F('saleMonth','all'),pl=F('salePlat',''),q=F('saleQ','').toLowerCase();
+    let rows=App.data.sales.filter(s=>(m==='all'||ym(s.date)===m||(m.length===4&&yr(s.date)===m))&&(!pl||s.platform===pl)&&(!q||R.saleTitle(s).toLowerCase().includes(q)||(s.buyer||'').toLowerCase().includes(q)));
+    rows=App.filters.saleSort?sortRows(rows,'saleSort',saleGet):rows.slice().sort((a,b)=>b.date.localeCompare(a.date));
+    const t=R.sumSales(rows);
+    const periodOpts=[{v:'all',l:'All time'}].concat(years().map(y=>({v:y,l:'Year '+y}))).concat(months().map(k=>({v:k,l:monthLabel(k)})));
+    return '<div class="grid g4" style="margin-bottom:14px">'+kpi('Net profit','<span class="'+cls(t.net)+'">'+money(t.net)+'</span>',t.count+' sales'+(t.returns?' · '+t.returns+' returned':''),'hero')+kpi('Revenue',money(t.revenue),'Item price + shipping charged')+kpi('Platform fees',money(t.fees),t.revenue?pct(t.fees/t.revenue*100)+' of revenue':'')+kpi('Cost of goods',money(t.cogs),'Labels '+money(t.label))+'</div>'+
+      '<div class="toolbar"><div class="grow"><input type="search" placeholder="Search item or buyer…" data-filter="saleQ" value="'+esc(F('saleQ',''))+'"></div><select data-filter="saleMonth">'+opt(periodOpts,m)+'</select><select data-filter="salePlat"><option value="">All platforms</option>'+platOpts(pl)+'</select></div>'+
+      (rows.length?'<div class="table-wrap"><table><thead><tr>'+th('Date','saleSort','date')+th('Item','saleSort','title')+'<th>Platform</th>'+th('Sold for','saleSort','price',1)+th('Fees','saleSort','fee',1)+'<th class="num">Label</th><th class="num">Cost</th>'+th('Profit','saleSort','net',1)+th('ROI','saleSort','roi',1)+'<th class="act"></th></tr></thead><tbody>'+
+      rows.map(s=>{const c=R.saleCalc(s);return '<tr><td>'+fmtDate(s.date)+'</td><td class="title-cell">'+esc(R.saleTitle(s))+(s.returned?' <span class="pill Returned">Returned</span>':'')+(s.buyer?'<small>'+esc(s.buyer)+'</small>':'')+'</td><td>'+esc(R.platformById(s.platform).name)+'</td><td class="num">'+money(num(s.price)+num(s.shipCharged))+'</td><td class="num">'+money(c.fee+c.promo)+'</td><td class="num">'+money(c.label)+'</td><td class="num">'+money(c.cogs)+'</td><td class="num '+cls(c.net)+'"><b>'+money(c.net)+'</b></td><td class="num">'+(c.returned?'—':pct(c.roi))+'</td><td class="act"><button class="icon-btn" title="Edit" data-act="edit-sale" data-id="'+s.id+'">✎</button><button class="icon-btn" title="Delete" data-act="del-sale" data-id="'+s.id+'">🗑</button></td></tr>';}).join('')+
+      '</tbody><tfoot><tr><td colspan="3">'+rows.length+' rows</td><td class="num">'+money(t.revenue)+'</td><td class="num">'+money(t.fees+t.promo)+'</td><td class="num">'+money(t.label)+'</td><td class="num">'+money(t.cogs)+'</td><td class="num '+cls(t.net)+'">'+money(t.net)+'</td><td class="num">'+pct(t.cogs?t.net/t.cogs*100:0)+'</td><td></td></tr></tfoot></table></div>'
+      :'<div class="card">'+empty('No sales found','When something sells, record it here. Profit is worked out for you.','<button class="btn primary" data-act="new-sale">+ Record a sale</button>')+'</div>');
+  }
+};
+
+/* ---- Stale ---- */
+VIEWS.stale={
+  render(){
+    const d=num(F('staleD',App.data.settings.staleDays));const rows=R.staleItems(d);
+    const tied=R.sumAmt(rows,'cost');
+    return '<div class="grid g3" style="margin-bottom:14px">'+kpi('Stale items',rows.length,'Listed '+d+'+ days','hero')+kpi('Money tied up',money(tied),'What you paid for them')+kpi('Listed value',money(R.sumAmt(rows,'listPrice')),'If all sold at list price')+'</div>'+
+    '<div class="toolbar"><label class="muted" style="font-weight:600">Listed for at least</label><select data-filter="staleD">'+opt([30,45,60,90,120,180].map(v=>({v,l:v+' days'})),d)+'</select><span class="muted">Tip: drop the price, re-list, cross-list on another platform, or bundle.</span></div>'+
+    (rows.length?'<div class="table-wrap"><table><thead><tr><th>Item</th><th>Platform</th><th class="num">Days listed</th><th class="num">Cost</th><th class="num">List price</th><th class="num">−10%</th><th class="num">−20%</th><th class="num">Break-even</th><th class="act"></th></tr></thead><tbody>'+
+    rows.map(i=>{const lp=num(i.listPrice),be=breakEven(i.cost,i.platform||'ebay',0,0);return '<tr><td class="title-cell">'+esc(i.title)+'<small>'+esc(i.sku+(i.bin?' · '+i.bin:''))+'</small></td><td>'+esc(i.platform?R.platformById(i.platform).name:'—')+'</td><td class="num"><span class="pill Donated">'+i.age+'d</span></td><td class="num">'+money(i.cost)+'</td><td class="num">'+money(lp)+'</td><td class="num">'+money(lp*.9)+'</td><td class="num">'+money(lp*.8)+'</td><td class="num muted">'+money(be)+'</td><td class="act"><button class="btn sm" data-act="relist" data-id="'+i.id+'" title="Reset the listed date to today">Relisted</button> <button class="btn sm" data-act="reprice" data-id="'+i.id+'">−10%</button> <button class="icon-btn" data-act="edit-item" data-id="'+i.id+'">✎</button></td></tr>';}).join('')+'</tbody></table></div>'
+    :'<div class="card">'+empty('Nothing stale 🎉','No listed item is older than '+d+' days.')+'</div>');
+  }
+};
+
+/* ---- Expenses ---- */
+VIEWS.expenses={
+  actions:()=>'<button class="btn" data-act="import-exp">⬆ Import CSV</button><button class="btn" data-act="export" data-what="expenses">⬇ CSV</button><button class="btn primary" data-act="new-exp">+ Add expense</button>',
+  render(){
+    const y=F('expYear',yr(today())),c=F('expCat','');
+    const rows=App.data.expenses.filter(e=>(y==='all'||yr(e.date)===y)&&(!c||e.category===c)).sort((a,b)=>b.date.localeCompare(a.date));
+    const byCat=R.EXPENSE_CATS.map(k=>({n:k,v:R.sumAmt(rows.filter(e=>e.category===k))})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v);
+    return '<div class="toolbar"><select data-filter="expYear">'+opt([{v:'all',l:'All years'}].concat(years()),y)+'</select><select data-filter="expCat"><option value="">All categories</option>'+opt(R.EXPENSE_CATS,c)+'</select></div>'+
+    '<div class="grid g3"><div class="span2">'+(rows.length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Note</th><th class="num">Amount</th><th class="act"></th></tr></thead><tbody>'+
+    rows.map(e=>'<tr><td>'+fmtDate(e.date)+'</td><td>'+esc(e.category)+'</td><td class="title-cell" style="font-weight:400">'+esc(e.note||'')+'</td><td class="num">'+money(e.amount)+'</td><td class="act"><button class="icon-btn" data-act="edit-exp" data-id="'+e.id+'">✎</button><button class="icon-btn" data-act="del-exp" data-id="'+e.id+'">🗑</button></td></tr>').join('')+
+    '</tbody><tfoot><tr><td colspan="3">'+rows.length+' expenses</td><td class="num">'+money(R.sumAmt(rows))+'</td><td></td></tr></tfoot></table></div>':'<div class="card">'+empty('No expenses','Add supplies, subscriptions and other costs, or import a bank/card CSV.','<button class="btn primary" data-act="new-exp">+ Add expense</button>')+'</div>')+
+    '</div><div class="card"><h3>By category</h3>'+(byCat.length?hbars(byCat):'<p class="muted">Nothing yet.</p>')+'</div></div>';
+  }
+};
+
+/* ---- Mileage ---- */
+VIEWS.mileage={
+  actions:()=>'<button class="btn" data-act="export" data-what="trips">⬇ CSV</button><button class="btn primary" data-act="new-trip">+ Log a trip</button>',
+  render(){
+    const y=F('tripYear',yr(today()));const rows=App.data.trips.filter(t=>y==='all'||yr(t.date)===y).sort((a,b)=>b.date.localeCompare(a.date));
+    const mi=R.sumAmt(rows,'miles'),rate=num(App.data.settings.mileRate);
+    return '<div class="grid g3" style="margin-bottom:14px">'+kpi('Total miles',R.round2(mi).toLocaleString(),rows.length+' trips','hero')+kpi('Deduction',money(mi*rate),'At '+money(rate)+' per mile')+kpi('Rate per mile','<span>'+money(rate)+'</span>','Change it in Settings')+'</div>'+
+    '<div class="toolbar"><select data-filter="tripYear">'+opt([{v:'all',l:'All years'}].concat(years()),y)+'</select></div>'+
+    (rows.length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>From</th><th>To</th><th>Purpose</th><th class="num">Miles</th><th class="num">Deduction</th><th class="act"></th></tr></thead><tbody>'+
+    rows.map(t=>'<tr><td>'+fmtDate(t.date)+'</td><td>'+esc(t.from)+'</td><td>'+esc(t.to)+'</td><td>'+esc(t.purpose)+'</td><td class="num">'+R.round2(num(t.miles))+'</td><td class="num">'+money(num(t.miles)*rate)+'</td><td class="act"><button class="icon-btn" data-act="edit-trip" data-id="'+t.id+'">✎</button><button class="icon-btn" data-act="del-trip" data-id="'+t.id+'">🗑</button></td></tr>').join('')+
+    '</tbody></table></div>':'<div class="card">'+empty('No trips logged','Log trips to thrift stores, sales and the post office.','<button class="btn primary" data-act="new-trip">+ Log a trip</button>')+'</div>');
+  }
+};
+
+/* ---- Pricing calculator ---- */
+function breakEven(cost,platform,label,shipCharged){
+  const p=R.platformById(platform);const r=num(p.pct)/100;
+  const ship=num(shipCharged);
+  // price*(1-r) - fixed - label - cost + ship*(1 - (onShip?r:0)) = 0
+  const shipNet=ship*(1-(p.onShip?r:0));
+  const v=(num(cost)+num(label)+num(p.fixed)-shipNet)/(1-r||1);
+  return Math.max(0,R.round2(v));
+}
+VIEWS.calc={
+  render(){
+    const c=App.calc=App.calc||{cost:8,platform:'ebay',price:35,ship:0,label:7.5,promo:0,target:20};
+    return '<div class="grid g2"><div class="card"><h3>Your numbers</h3><div class="form">'+
+      '<div><label class="f">What you paid</label><input type="number" step="0.01" data-c="cost" value="'+c.cost+'"></div>'+
+      '<div><label class="f">Platform</label><select data-c="platform">'+platOpts(c.platform)+'</select></div>'+
+      '<div><label class="f">Sale price</label><input type="number" step="0.01" data-c="price" value="'+c.price+'"></div>'+
+      '<div><label class="f">Shipping the buyer pays</label><input type="number" step="0.01" data-c="ship" value="'+c.ship+'"></div>'+
+      '<div><label class="f">Your shipping label cost</label><input type="number" step="0.01" data-c="label" value="'+c.label+'"></div>'+
+      '<div><label class="f">Promoted / ad fee %</label><input type="number" step="0.1" data-c="promo" value="'+c.promo+'"></div>'+
+      '<div class="full"><label class="f">Profit I want to make</label><input type="number" step="0.01" data-c="target" value="'+c.target+'"></div>'+
+    '</div></div><div class="card" id="calcOut"></div></div>';
+  },
+  mount(){
+    const upd=()=>{
+      const c=App.calc;$$('[data-c]').forEach(el=>{c[el.dataset.c]=el.dataset.c==='platform'?el.value:num(el.value);});
+      const fee=R.calcFee(c.platform,c.price,c.ship);const promo=R.round2(num(c.price)*num(c.promo)/100);
+      const net=R.round2(num(c.price)+num(c.ship)-fee-promo-num(c.label)-num(c.cost));
+      const be=breakEven(num(c.cost)+0,c.platform,num(c.label),c.ship);
+      const p=R.platformById(c.platform);const r=num(p.pct)/100+num(c.promo)/100;
+      const shipNet=num(c.ship)*(1-(p.onShip?num(p.pct)/100:0));
+      const need=Math.max(0,R.round2((num(c.target)+num(c.cost)+num(c.label)+num(p.fixed)-shipNet)/(1-r||1)));
+      $('#calcOut').innerHTML='<h3>Result</h3><div class="grid g2">'+kpi('Your profit','<span>'+money(net)+'</span>',net>=0?'You keep this after everything':'You would lose money','hero')+
+        kpi('Platform fees',money(fee+promo),esc(p.name)+': '+p.pct+'% + '+money(p.fixed))+kpi('Margin',pct(num(c.price)+num(c.ship)?net/(num(c.price)+num(c.ship))*100:0),'Of what the buyer pays')+kpi('ROI',pct(num(c.cost)?net/num(c.cost)*100:0),'Return on what you paid')+'</div>'+
+        '<div class="grid g2 mt">'+kpi('Break-even price',money(be),'Below this you lose money')+kpi('Price for '+money(c.target)+' profit',money(need),'List at least this')+'</div>'+
+        '<p class="muted" style="font-size:12.5px;margin-bottom:0">Fees come from Platforms & Fees. Platforms change their fees — check them against your own account.</p>';
+    };
+    $$('[data-c]').forEach(el=>el.addEventListener('input',upd));upd();
+  }
+};
+
+/* ---- Platforms ---- */
+VIEWS.platforms={
+  actions:()=>'<button class="btn" data-act="reset-plat">Restore defaults</button><button class="btn primary" data-act="new-plat">+ Add platform</button>',
+  render(){
+    return '<div class="note" style="margin-bottom:14px">These fees are starting points. Platforms change their fees often, so check them against your own seller account. Every sale uses the fee shown here unless you type an exact fee on the sale.</div>'+
+    '<div class="table-wrap"><table><thead><tr><th>Platform</th><th class="num">Fee %</th><th class="num">Fixed fee / order</th><th>Fee also on shipping</th><th class="num">Fee on a '+money(50)+' sale</th><th class="num">Sales</th><th class="act"></th></tr></thead><tbody>'+
+    App.data.platforms.map(p=>{const n=App.data.sales.filter(s=>s.platform===p.id).length;return '<tr><td class="title-cell">'+esc(p.name)+'</td><td class="num">'+num(p.pct)+'%</td><td class="num">'+money(p.fixed)+'</td><td>'+(p.onShip?'Yes':'No')+'</td><td class="num">'+money(R.calcFee(p.id,50,0))+'</td><td class="num">'+n+'</td><td class="act"><button class="icon-btn" data-act="edit-plat" data-id="'+p.id+'">✎</button>'+(n?'':'<button class="icon-btn" data-act="del-plat" data-id="'+p.id+'">🗑</button>')+'</td></tr>';}).join('')+'</tbody></table></div>';
+  }
+};
+
+/* ---- P&L ---- */
+VIEWS.pl={
+  actions:()=>'<button class="btn" data-act="print">⎙ Print / PDF</button>',
+  render(){
+    const y=F('plYear',yr(today()));
+    const rows=R.MONTHS.map((mn,i)=>{const k=y+'-'+R.pad(i+1);const s=R.sumSales(R.salesIn(x=>ym(x.date)===k));const e=R.sumAmt(R.expIn(x=>ym(x.date)===k));return {mn,s,e,net:s.net-e};});
+    const T=R.sumSales(R.salesIn(x=>yr(x.date)===y));const TE=R.sumAmt(R.expIn(x=>yr(x.date)===y));
+    const plat=App.data.platforms.map(p=>{const s=R.sumSales(R.salesIn(x=>yr(x.date)===y&&x.platform===p.id));return {p,s};}).filter(r=>r.s.count||r.s.returns);
+    return '<div class="toolbar"><select data-filter="plYear">'+opt(years(),y)+'</select></div>'+
+    '<div class="grid g4" style="margin-bottom:14px">'+kpi('Net profit '+y,'<span>'+money(T.net-TE)+'</span>','After expenses','hero')+kpi('Revenue',money(T.revenue),T.count+' sales')+kpi('Total costs',money(T.cogs+T.fees+T.label+T.promo+T.other+TE),'COGS, fees, shipping, expenses')+kpi('Profit margin',pct(T.revenue?(T.net-TE)/T.revenue*100:0),'Of revenue')+'</div>'+
+    '<div class="card"><h3>Month by month · '+y+'</h3><div class="table-wrap"><table><thead><tr><th>Month</th><th class="num">Sales</th><th class="num">Revenue</th><th class="num">Cost of goods</th><th class="num">Fees</th><th class="num">Shipping</th><th class="num">Returns</th><th class="num">Expenses</th><th class="num">Net profit</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+r.mn+'</td><td class="num">'+r.s.count+'</td><td class="num">'+money(r.s.revenue)+'</td><td class="num">'+money(r.s.cogs)+'</td><td class="num">'+money(r.s.fees+r.s.promo)+'</td><td class="num">'+money(r.s.label)+'</td><td class="num">'+money(r.s.returnLoss)+'</td><td class="num">'+money(r.e)+'</td><td class="num '+cls(r.net)+'"><b>'+money(r.net)+'</b></td></tr>').join('')+
+    '</tbody><tfoot><tr><td>Total</td><td class="num">'+T.count+'</td><td class="num">'+money(T.revenue)+'</td><td class="num">'+money(T.cogs)+'</td><td class="num">'+money(T.fees+T.promo)+'</td><td class="num">'+money(T.label)+'</td><td class="num">'+money(T.returnLoss)+'</td><td class="num">'+money(TE)+'</td><td class="num '+cls(T.net-TE)+'">'+money(T.net-TE)+'</td></tr></tfoot></table></div></div>'+
+    '<div class="card mt"><h3>By platform · '+y+'</h3>'+(plat.length?'<div class="table-wrap"><table><thead><tr><th>Platform</th><th class="num">Sales</th><th class="num">Revenue</th><th class="num">Fees</th><th class="num">Avg profit / sale</th><th class="num">Profit</th></tr></thead><tbody>'+
+    plat.map(r=>'<tr><td>'+esc(r.p.name)+'</td><td class="num">'+r.s.count+'</td><td class="num">'+money(r.s.revenue)+'</td><td class="num">'+money(r.s.fees+r.s.promo)+'</td><td class="num">'+money(r.s.count?r.s.net/r.s.count:0)+'</td><td class="num '+cls(r.s.net)+'"><b>'+money(r.s.net)+'</b></td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No sales in '+y+'.</p>')+'</div>';
+  }
+};
+
+/* ---- Tax ---- */
+VIEWS.tax={
+  actions:()=>'<button class="btn" data-act="print">⎙ Print / PDF</button>',
+  render(){
+    const y=F('taxYear',yr(today()));
+    const T=R.sumSales(R.salesIn(x=>yr(x.date)===y));
+    const exp=R.expIn(x=>yr(x.date)===y);const trips=R.tripsIn(x=>yr(x.date)===y);
+    const gross=T.revenue,cogs=T.cogs,grossProfit=gross-cogs;
+    const fees=T.fees+T.promo,ship=T.label+T.other+T.returnLoss;
+    const byCat=R.EXPENSE_CATS.map(k=>({k,v:R.sumAmt(exp.filter(e=>e.category===k))})).filter(r=>r.v>0);
+    const totExp=R.sumAmt(exp),mile=R.mileDeduction(trips);
+    const net=grossProfit-fees-ship-totExp-mile;
+    const setAside=Math.max(0,net*num(App.data.settings.taxPct)/100);
+    const line=(l,v,b)=>'<tr><td>'+(b?'<b>'+l+'</b>':l)+'</td><td class="num">'+(b?'<b>'+money(v)+'</b>':money(v))+'</td></tr>';
+    const startInv=App.data.items.filter(i=>yr(i.buyDate)<y&&(i.status==='Listed'||i.status==='Unlisted'||(i.status==='Sold'&&App.data.sales.some(s=>s.itemId===i.id&&yr(s.date)>=y)))).reduce((a,i)=>a+num(i.cost),0);
+    const purchases=R.sumAmt(App.data.items.filter(i=>yr(i.buyDate)===y),'cost');
+    const endInv=App.data.items.filter(i=>yr(i.buyDate)<=y&&(i.status==='Listed'||i.status==='Unlisted'||(i.status==='Sold'&&App.data.sales.some(s=>s.itemId===i.id&&yr(s.date)>y)))).reduce((a,i)=>a+num(i.cost),0);
+    return '<div class="toolbar"><select data-filter="taxYear">'+opt(years(),y)+'</select></div>'+
+    '<div class="note" style="margin-bottom:14px">A worksheet to bring to tax time, organized like a US Schedule C. It is not tax advice — check with a tax professional for your situation.</div>'+
+    '<div class="grid g4" style="margin-bottom:14px">'+kpi('Net profit '+y,'<span>'+money(net)+'</span>','After all deductions','hero')+kpi('Gross receipts',money(gross),'')+kpi('Expenses & deductions',money(fees+ship+totExp+mile),'Plus cost of goods '+money(cogs))+kpi('Set aside for tax',money(setAside),App.data.settings.taxPct+'% of net profit (change in Settings)')+'</div>'+
+    '<div class="grid g2"><div class="card"><h3>Income</h3><div class="table-wrap"><table><tbody>'+
+      line('Gross receipts (item price + shipping charged)',gross)+line('Cost of goods sold',-cogs)+line('Gross profit',grossProfit,1)+
+    '</tbody></table></div><h3 class="mt">Cost of goods worksheet</h3><div class="table-wrap"><table><tbody>'+
+      line('Inventory at start of year',startInv)+line('Purchases this year',purchases)+line('Inventory at end of year',endInv)+line('Cost of goods sold (sold items)',cogs,1)+
+    '</tbody></table></div></div>'+
+    '<div class="card"><h3>Expenses & deductions</h3><div class="table-wrap"><table><tbody>'+
+      line('Platform & payment fees',fees)+line('Shipping labels & return costs',ship)+
+      byCat.map(r=>line(esc(r.k),r.v)).join('')+
+      line('Car & truck (mileage: '+R.round2(R.sumAmt(trips,'miles'))+' mi × '+money(App.data.settings.mileRate)+')',mile)+
+      line('Total deductions',fees+ship+totExp+mile,1)+
+    '</tbody></table></div><div class="table-wrap mt"><table><tbody>'+line('Net profit',net,1)+'</tbody></table></div></div></div>';
+  }
+};
+
+/* ---- Settings ---- */
+VIEWS.settings={
+  render(){
+    const s=App.data.settings;const counts='Items '+App.data.items.length+' · Sales '+App.data.sales.length+' · Expenses '+App.data.expenses.length+' · Trips '+App.data.trips.length;
+    return '<div class="grid g2"><div class="card"><h3>Your shop</h3><div class="form">'+
+      '<div class="full"><label class="f">Shop name</label><input type="text" data-set="shopName" value="'+esc(s.shopName)+'"></div>'+
+      '<div><label class="f">Currency symbol</label><select data-set="currency">'+opt(['$','£','€','C$','A$','₹','Rs ','¥','R ','kr '],s.currency)+'</select></div>'+
+      '<div><label class="f">Mileage rate per mile</label><input type="number" step="0.01" data-set="mileRate" value="'+s.mileRate+'"></div>'+
+      '<div><label class="f">Tax set-aside %</label><input type="number" step="1" data-set="taxPct" value="'+s.taxPct+'"></div>'+
+      '<div><label class="f">Call an item stale after (days)</label><input type="number" step="1" data-set="staleDays" value="'+s.staleDays+'"></div>'+
+    '</div></div>'+
+    '<div class="card"><h3>Look & feel</h3><label class="f">Colour theme</label><div class="swatches" style="margin-bottom:14px">'+R.THEMES.map(t=>'<button class="swatch'+(t.id===s.theme?' on':'')+'" style="background:'+t.c+'" title="'+t.id+'" data-act="theme" data-id="'+t.id+'"></button>').join('')+'</div>'+
+      '<label class="f">Mode</label><div style="display:flex;gap:8px"><button class="btn'+(s.mode!=='dark'?' primary':'')+'" data-act="mode" data-id="light">☀ Light</button><button class="btn'+(s.mode==='dark'?' primary':'')+'" data-act="mode" data-id="dark">☾ Dark</button></div></div>'+
+    '<div class="card"><h3>Backup & restore</h3><p class="muted" style="margin-top:0">Your data lives only in this browser on this device. Download a backup regularly — and before clearing your browser or switching computers.</p>'+
+      '<p style="font-size:13px">'+counts+'<br>Last backup: <b>'+(s.lastBackup?fmtDate(s.lastBackup):'never')+'</b></p>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="backup">⬇ Download backup</button><button class="btn" data-act="restore">⬆ Restore from backup</button></div>'+
+      '<h3 class="mt">Export to CSV</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="export" data-what="items">Inventory</button><button class="btn sm" data-act="export" data-what="sales">Sales</button><button class="btn sm" data-act="export" data-what="expenses">Expenses</button><button class="btn sm" data-act="export" data-what="trips">Mileage</button></div></div>'+
+    '<div class="card"><h3>Sample shop & reset</h3><p class="muted" style="margin-top:0">Explore a fictional shop full of example data. Your own data stays untouched.</p><button class="btn" data-act="sample">🧪 Open sample shop</button>'+
+      '<h3 class="mt" style="color:var(--bad)">Danger zone</h3><p class="muted" style="margin-top:0">Delete all your items, sales, expenses and trips from this browser. Download a backup first.</p><button class="btn danger" data-act="wipe">Delete all my data</button></div></div>';
+  },
+  mount(){
+    $$('[data-set]').forEach(el=>el.addEventListener('change',()=>{const k=el.dataset.set;App.data.settings[k]=['mileRate','taxPct','staleDays'].includes(k)?num(el.value):el.value;R.save();renderNav();R.toast('Saved');}));
+  }
+};
+
+/* ---- Guide ---- */
+VIEWS.guide={
+  render(){
+    return '<div class="grid g2"><div class="card"><h3>Get started</h3><div class="steps">'+
+      '<div class="step"><div><b>Save the file somewhere safe</b><p>Keep this HTML file in a folder you will find again, then double-click it to open in Chrome, Edge, Safari or Firefox. Bookmark it.</p></div></div>'+
+      '<div class="step"><div><b>Name your shop</b><p>Go to Settings & Backup and set your shop name, currency, mileage rate and theme.</p></div></div>'+
+      '<div class="step"><div><b>Check your platform fees</b><p>Open Platforms & Fees and make sure each fee matches your own seller account.</p></div></div>'+
+      '<div class="step"><div><b>Add your inventory</b><p>Use Quick Add after a sourcing trip: a title and what you paid is enough. Add list price, platform and bin later.</p></div></div>'+
+      '<div class="step"><div><b>Record each sale</b><p>When an item sells, press “Sold” next to it (or + Record a sale). Enter the price and shipping — fees and true profit are calculated for you.</p></div></div>'+
+      '<div class="step"><div><b>Log expenses & trips</b><p>Add supplies and subscriptions in Expenses, and sourcing drives in Mileage Log.</p></div></div>'+
+      '<div class="step"><div><b>Check your Dashboard & back up</b><p>See this month’s real profit on the Dashboard. Download a backup every week from Settings.</p></div></div>'+
+    '</div></div><div><div class="card"><h3>How profit is calculated</h3><p style="margin-top:0"><b>Profit</b> = sale price + shipping the buyer paid − platform fee − promoted/ad fee − your shipping label − other costs − what you paid for the item.</p><p><b>Returned sales</b> count as a loss of the label and any return cost, and the item goes back to your inventory.</p><p style="margin-bottom:0"><b>True profit</b> on the Dashboard also subtracts your business expenses for that month.</p></div>'+
+    '<div class="card mt"><h3>Good to know</h3><ul style="margin:0;padding-left:18px;color:var(--muted)"><li>Works offline. No account, no subscription, no bank login.</li><li>Your data is saved in this browser only. Using a different browser or device? Restore your backup there.</li><li>Clearing browser data / history for files can erase it — keep backups.</li><li>Every screen prints, or “Save as PDF” from the print dialog.</li><li>Works on phone and computer; a computer is best for big lists.</li><li>Tax Summary is a worksheet, not tax advice.</li></ul></div></div></div>';
+  }
+};
+
+window.RL.PAGES=PAGES;window.RL.VIEWS=VIEWS;window.RL.render=render;window.RL.renderNav=renderNav;
+window.RL.opt=opt;window.RL.platOpts=platOpts;window.RL.qaAdd=qaAdd;window.RL.breakEven=breakEven;window.RL.drawQA=drawQA;
+})();
+
+(function(){
+'use strict';
+const R=window.RL;const {App,$,$$,esc,num,money,today,opt,platOpts}=R;
+
+/* ================= modal ================= */
+function openModal(html,mount,wide){
+  const ov=$('#overlay');ov.innerHTML='<div class="modal'+(wide?' wide':'')+'" role="dialog" aria-modal="true">'+html+'</div>';
+  ov.classList.add('show');
+  if(mount)mount(ov.firstChild);
+  const f=ov.querySelector('input:not([type=hidden]),select');if(f)setTimeout(()=>f.focus(),30);
+}
+function closeModal(){const ov=$('#overlay');ov.classList.remove('show');ov.innerHTML='';}
+function confirmBox(title,text,yesLabel,onYes){
+  openModal('<h2>'+esc(title)+'</h2><p class="mdesc">'+esc(text)+'</p><div class="foot"><button class="btn" data-act="close">Cancel</button><button class="btn primary" id="cfYes" style="background:var(--bad);border-color:var(--bad)">'+esc(yesLabel)+'</button></div>',m=>{$('#cfYes',m).onclick=()=>{closeModal();onYes();};});
+}
+const val=(m,id)=>{const el=$('#'+id,m);return el?(el.type==='checkbox'?el.checked:el.value):'';};
+const field=(lab,inner,full)=>'<div'+(full?' class="full"':'')+'><label class="f">'+lab+'</label>'+inner+'</div>';
+const inp=(id,v,type,extra)=>'<input id="'+id+'" type="'+(type||'text')+'" value="'+esc(v==null?'':v)+'" '+(type==='number'?'step="0.01" min="0" ':'')+(extra||'')+'>';
+const sel=(id,optsHtml)=>'<select id="'+id+'">'+optsHtml+'</select>';
+
+/* ---- item form ---- */
+function itemForm(item){
+  const isNew=!item;const i=item||{sku:'',title:'',category:'Clothing',brand:'',size:'',condition:'Good',source:'Thrift store',buyDate:today(),cost:'',listPrice:'',platform:'',status:'Unlisted',bin:'',listedDate:'',notes:''};
+  openModal('<h2>'+(isNew?'Add item':'Edit item')+'</h2><p class="mdesc">'+(isNew?'Only a title and what you paid are needed.':esc(i.sku))+'</p><div class="form">'+
+    field('Title *',inp('fTitle',i.title,'text','placeholder="e.g. Levi\'s 501 jeans 32x30"'),1)+
+    field('What you paid *',inp('fCost',i.cost,'number'))+field('List price',inp('fList',i.listPrice,'number'))+
+    field('Category',sel('fCat',opt(R.CATEGORIES,i.category)))+field('Brand',inp('fBrand',i.brand))+
+    field('Size',inp('fSize',i.size))+field('Condition',sel('fCond',opt(R.CONDITIONS,i.condition)))+
+    field('Source',sel('fSrc',opt(R.SOURCES,i.source)))+field('Bought on',inp('fBuy',i.buyDate,'date'))+
+    field('Status',sel('fStatus',opt(R.ITEM_STATUSES.filter(s=>s!=='Sold'||i.status==='Sold'),i.status)))+field('Listed on platform',sel('fPlat','<option value="">— not listed —</option>'+platOpts(i.platform)))+
+    field('Listed date',inp('fListed',i.listedDate,'date'))+field('Bin / location',inp('fBin',i.bin,'text','placeholder="e.g. Bin B2"'))+
+    field('Notes',inp('fNotes',i.notes),1)+
+  '</div><div class="foot">'+(isNew?'<button class="btn" id="fSaveAnother">Save & add another</button>':'')+'<button class="btn" data-act="close">Cancel</button><button class="btn primary" id="fSave">Save item</button></div>',m=>{
+    $('#fStatus',m).addEventListener('change',()=>{if($('#fStatus',m).value==='Listed'&&!$('#fListed',m).value)$('#fListed',m).value=today();});
+    const doSave=again=>{
+      const title=val(m,'fTitle').trim();if(!title){$('#fTitle',m).focus();R.toast('Please add a title');return;}
+      const o=item||{id:R.uid(),sku:R.nextSku()};
+      Object.assign(o,{title,cost:R.round2(num(val(m,'fCost'))),listPrice:R.round2(num(val(m,'fList'))),category:val(m,'fCat'),brand:val(m,'fBrand').trim(),size:val(m,'fSize').trim(),
+        condition:val(m,'fCond'),source:val(m,'fSrc'),buyDate:val(m,'fBuy')||today(),status:val(m,'fStatus'),platform:val(m,'fPlat'),listedDate:val(m,'fListed'),bin:val(m,'fBin').trim(),notes:val(m,'fNotes').trim()});
+      if(o.status==='Listed'&&!o.listedDate)o.listedDate=today();
+      if(isNew)App.data.items.push(o);R.save();R.toast(isNew?'Item added':'Item saved');
+      if(again){itemForm();}else{closeModal();}R.render();
+    };
+    $('#fSave',m).onclick=()=>doSave(false);if(isNew)$('#fSaveAnother',m).onclick=()=>doSave(true);
+  });
+}
+
+/* ---- sale form ---- */
+function saleForm(sale,itemId){
+  const isNew=!sale;
+  const s=sale||{itemId:itemId||'',date:today(),platform:'',price:'',shipCharged:'',labelCost:'',promoFee:'',otherCost:'',feeOverride:'',returned:false,returnCost:'',buyer:'',notes:'',title:'',cost:''};
+  const it=s.itemId?R.itemById(s.itemId):null;
+  if(isNew&&it){s.platform=it.platform||'';s.price=it.listPrice||'';}
+  if(!s.platform)s.platform=App.data.platforms[0]?App.data.platforms[0].id:'';
+  const avail=App.data.items.filter(i=>i.status==='Listed'||i.status==='Unlisted'||i.id===s.itemId).sort((a,b)=>a.title.localeCompare(b.title));
+  openModal('<h2>'+(isNew?'Record a sale':'Edit sale')+'</h2><p class="mdesc">Fees, shipping and cost of goods are worked out for you.</p><div class="form">'+
+    field('Item',sel('sItem','<option value="">— Not in my inventory —</option>'+opt(avail.map(i=>({v:i.id,l:i.title+' · '+i.sku+' · cost '+money(i.cost)})),s.itemId)),1)+
+    '<div class="full" id="sManual" style="display:none"><div class="form">'+field('Item title',inp('sTitle',s.title))+field('What you paid',inp('sCost',s.cost,'number'))+'</div></div>'+
+    field('Sold on',inp('sDate',s.date,'date'))+field('Platform',sel('sPlat',platOpts(s.platform)))+
+    field('Sale price (item)',inp('sPrice',s.price,'number'))+field('Shipping the buyer paid',inp('sShip',s.shipCharged,'number','placeholder="0"'))+
+    field('Your shipping label cost',inp('sLabel',s.labelCost,'number','placeholder="0"'))+field('Promoted / ad fee',inp('sPromo',s.promoFee,'number','placeholder="0"'))+
+    field('Exact platform fee (optional)',inp('sFeeO',s.feeOverride,'number','placeholder="auto"'))+field('Other costs (packaging etc.)',inp('sOther',s.otherCost,'number','placeholder="0"'))+
+    field('Buyer / order #',inp('sBuyer',s.buyer))+field('Notes',inp('sNotes',s.notes))+
+    '<div class="full"><label class="check"><input type="checkbox" id="sRet" '+(s.returned?'checked':'')+'> This sale was returned / refunded</label></div>'+
+    '<div class="full" id="sRetBox" style="display:none">'+field('Return shipping or other return cost',inp('sRetCost',s.returnCost,'number','placeholder="0"'))+'</div>'+
+    '<div class="full calc-box" id="sCalc"></div>'+
+  '</div><div class="foot"><button class="btn" data-act="close">Cancel</button><button class="btn primary" id="sSave">Save sale</button></div>',m=>{
+    const upd=()=>{
+      const tmp={itemId:val(m,'sItem'),title:val(m,'sTitle'),cost:val(m,'sCost'),platform:val(m,'sPlat'),price:val(m,'sPrice'),shipCharged:val(m,'sShip'),labelCost:val(m,'sLabel'),promoFee:val(m,'sPromo'),otherCost:val(m,'sOther'),feeOverride:val(m,'sFeeO'),returned:val(m,'sRet'),returnCost:val(m,'sRetCost')};
+      $('#sManual',m).style.display=tmp.itemId?'none':'block';
+      $('#sRetBox',m).style.display=tmp.returned?'block':'none';
+      $('#sFeeO',m).placeholder='auto: '+money(R.calcFee(tmp.platform,tmp.price,tmp.shipCharged));
+      const c=R.saleCalc(tmp);
+      $('#sCalc',m).innerHTML='<div><small>Buyer paid</small><b>'+money(num(tmp.price)+num(tmp.shipCharged))+'</b></div><div><small>Fees</small><b>'+money(c.fee+c.promo)+'</b></div><div><small>Cost + label</small><b>'+money(c.cogs+c.label+c.other)+'</b></div><div><small>'+(c.returned?'Loss':'Your profit')+'</small><b class="'+R.cls(c.net)+'">'+money(c.net)+'</b></div>';
+    };
+    $('#sItem',m).addEventListener('change',()=>{const it=R.itemById(val(m,'sItem'));if(it){if(it.platform)$('#sPlat',m).value=it.platform;if(!num(val(m,'sPrice'))&&num(it.listPrice))$('#sPrice',m).value=it.listPrice;}upd();});
+    $$('input,select',m).forEach(el=>el.addEventListener('input',upd));$$('input[type=checkbox],select',m).forEach(el=>el.addEventListener('change',upd));
+    upd();
+    $('#sSave',m).onclick=()=>{
+      const itemSel=val(m,'sItem');
+      if(!itemSel&&!val(m,'sTitle').trim()){R.toast('Choose an item or type a title');return;}
+      if(!num(val(m,'sPrice'))&&!val(m,'sRet')){R.toast('Add the sale price');$('#sPrice',m).focus();return;}
+      const o=sale||{id:R.uid()};const prevItem=o.itemId;
+      Object.assign(o,{itemId:itemSel,title:itemSel?'':val(m,'sTitle').trim(),cost:itemSel?'':R.round2(num(val(m,'sCost'))),date:val(m,'sDate')||today(),platform:val(m,'sPlat'),
+        price:R.round2(num(val(m,'sPrice'))),shipCharged:R.round2(num(val(m,'sShip'))),labelCost:R.round2(num(val(m,'sLabel'))),promoFee:R.round2(num(val(m,'sPromo'))),
+        otherCost:R.round2(num(val(m,'sOther'))),feeOverride:val(m,'sFeeO')===''?'':R.round2(num(val(m,'sFeeO'))),returned:!!val(m,'sRet'),returnCost:R.round2(num(val(m,'sRetCost'))),
+        buyer:val(m,'sBuyer').trim(),notes:val(m,'sNotes').trim()});
+      if(prevItem&&prevItem!==itemSel){const p=R.itemById(prevItem);if(p&&p.status==='Sold')p.status='Listed';}
+      if(itemSel){const it=R.itemById(itemSel);if(it){it.status=o.returned?'Listed':'Sold';if(o.returned)it.listedDate=o.date;if(!it.platform)it.platform=o.platform;}}
+      if(isNew)App.data.sales.push(o);R.save();closeModal();R.toast(isNew?'Sale recorded — profit '+money(R.saleCalc(o).net):'Sale saved');R.render();
+    };
+  },true);
+}
+
+/* ---- expense / trip / platform forms ---- */
+function expForm(e){
+  const isNew=!e;const x=e||{date:today(),category:R.EXPENSE_CATS[0],amount:'',note:''};
+  openModal('<h2>'+(isNew?'Add expense':'Edit expense')+'</h2><p class="mdesc">Business costs that are not tied to one item.</p><div class="form">'+
+    field('Date',inp('eDate',x.date,'date'))+field('Amount',inp('eAmt',x.amount,'number'))+field('Category',sel('eCat',opt(R.EXPENSE_CATS,x.category)),1)+field('Note',inp('eNote',x.note,'text','placeholder="e.g. 100 poly mailers"'),1)+
+  '</div><div class="foot"><button class="btn" data-act="close">Cancel</button><button class="btn primary" id="eSave">Save</button></div>',m=>{
+    $('#eSave',m).onclick=()=>{if(!num(val(m,'eAmt'))){R.toast('Add an amount');return;}const o=e||{id:R.uid()};
+      Object.assign(o,{date:val(m,'eDate')||today(),amount:R.round2(num(val(m,'eAmt'))),category:val(m,'eCat'),note:val(m,'eNote').trim()});
+      if(isNew)App.data.expenses.push(o);R.save();closeModal();R.toast('Expense saved');R.render();};
+  });
+}
+function tripForm(t){
+  const isNew=!t;const x=t||{date:today(),from:'Home',to:'',purpose:'Sourcing',miles:''};
+  openModal('<h2>'+(isNew?'Log a trip':'Edit trip')+'</h2><p class="mdesc">Round-trip miles for sourcing, shipping and supply runs.</p><div class="form">'+
+    field('Date',inp('tDate',x.date,'date'))+field('Miles',inp('tMiles',x.miles,'number'))+field('From',inp('tFrom',x.from))+field('To',inp('tTo',x.to,'text','placeholder="e.g. Goodwill on Main St"'))+
+    field('Purpose',sel('tPurp',opt(['Sourcing','Shipping drop-off','Supplies','Selling / meetup','Other'],x.purpose)),1)+
+  '</div><div class="foot"><button class="btn" data-act="close">Cancel</button><button class="btn primary" id="tSave">Save</button></div>',m=>{
+    $('#tSave',m).onclick=()=>{if(!num(val(m,'tMiles'))){R.toast('Add the miles');return;}const o=t||{id:R.uid()};
+      Object.assign(o,{date:val(m,'tDate')||today(),miles:R.round2(num(val(m,'tMiles'))),from:val(m,'tFrom').trim(),to:val(m,'tTo').trim(),purpose:val(m,'tPurp')});
+      if(isNew)App.data.trips.push(o);R.save();closeModal();R.toast('Trip saved');R.render();};
+  });
+}
+function platForm(p){
+  const isNew=!p;const x=p||{name:'',pct:'',fixed:'',onShip:true};
+  openModal('<h2>'+(isNew?'Add platform':'Edit '+esc(x.name))+'</h2><p class="mdesc">Fee = (sale price'+' + shipping if ticked) × fee % + fixed fee.</p><div class="form">'+
+    field('Platform name',inp('pName',x.name),1)+field('Fee %',inp('pPct',x.pct,'number'))+field('Fixed fee per order',inp('pFix',x.fixed,'number'))+
+    '<div class="full"><label class="check"><input type="checkbox" id="pShip" '+(x.onShip?'checked':'')+'> Fee is also charged on the shipping the buyer pays</label></div>'+
+  '</div><div class="foot"><button class="btn" data-act="close">Cancel</button><button class="btn primary" id="pSave">Save</button></div>',m=>{
+    $('#pSave',m).onclick=()=>{const name=val(m,'pName').trim();if(!name){R.toast('Add a name');return;}const o=p||{id:'p'+R.uid()};
+      Object.assign(o,{name,pct:num(val(m,'pPct')),fixed:R.round2(num(val(m,'pFix'))),onShip:!!val(m,'pShip')});
+      if(isNew)App.data.platforms.push(o);R.save();closeModal();R.toast('Platform saved');R.render();};
+  });
+}
+
+/* ================= backup / import / export ================= */
+function backup(){
+  if(App.sample){R.toast('This is the sample shop — open your own shop to back up');return;}
+  App.data.settings.lastBackup=today();R.save();
+  const name='resale-ledger-backup-'+today()+'.json';
+  R.download(name,JSON.stringify({app:'ResaleLedger',version:1,exported:new Date().toISOString(),data:App.data},null,1),'application/json');
+  R.toast('Backup downloaded');R.render();
+}
+function pickFile(accept,cb){
+  const inp=document.createElement('input');inp.type='file';inp.accept=accept;
+  inp.onchange=()=>{const f=inp.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>cb(String(rd.result),f.name);rd.readAsText(f);};inp.click();
+}
+function restore(){
+  if(App.sample){R.toast('Open your own shop first');return;}
+  pickFile('.json,application/json',txt=>{
+    let obj;try{obj=JSON.parse(txt);}catch(e){R.toast('That file is not a valid backup');return;}
+    const d=obj&&obj.data?obj.data:obj;
+    if(!d||!Array.isArray(d.items)){R.toast('That file is not a Resale Ledger backup');return;}
+    confirmBox('Restore this backup?','It has '+d.items.length+' items and '+(d.sales||[]).length+' sales. It will replace the data currently in this browser.','Replace my data',()=>{
+      App.data=R.normalize(d);R.save();R.applyTheme();R.toast('Backup restored');R.render();});
+  });
+}
+function exportCSV(what){
+  const D=App.data;let rows;
+  if(what==='items')rows=[['SKU','Title','Category','Brand','Size','Condition','Source','Bought','Cost','List price','Platform','Status','Listed date','Bin','Notes']].concat(D.items.map(i=>[i.sku,i.title,i.category,i.brand,i.size,i.condition,i.source,i.buyDate,i.cost,i.listPrice,i.platform?R.platformById(i.platform).name:'',i.status,i.listedDate,i.bin,i.notes]));
+  else if(what==='sales')rows=[['Date','Item','Platform','Sale price','Shipping charged','Platform fee','Promo fee','Label cost','Other cost','Cost of goods','Returned','Profit','Buyer','Notes']].concat(D.sales.map(s=>{const c=R.saleCalc(s);return [s.date,R.saleTitle(s),R.platformById(s.platform).name,s.price,s.shipCharged,c.fee,c.promo,c.label,c.other,c.cogs,s.returned?'Yes':'No',c.net,s.buyer,s.notes];}));
+  else if(what==='expenses')rows=[['Date','Category','Amount','Note']].concat(D.expenses.map(e=>[e.date,e.category,e.amount,e.note]));
+  else rows=[['Date','From','To','Purpose','Miles','Deduction']].concat(D.trips.map(t=>[t.date,t.from,t.to,t.purpose,t.miles,R.round2(num(t.miles)*num(D.settings.mileRate))]));
+  R.download('resale-ledger-'+what+'-'+today()+'.csv',R.toCSV(rows),'text/csv');R.toast('CSV downloaded');
+}
+function importExpenses(){
+  pickFile('.csv,text/csv',txt=>{
+    const rows=R.parseCSV(txt);if(rows.length<2){R.toast('No rows found in that CSV');return;}
+    const head=rows[0].map(h=>h.toLowerCase().trim());
+    const find=names=>head.findIndex(h=>names.some(n=>h.includes(n)));
+    const di=find(['date']),ai=find(['amount','debit','total','value']),ni=find(['description','memo','note','payee','merchant','name']),ci=find(['category']);
+    if(di<0||ai<0){R.toast('CSV needs a Date and an Amount column');return;}
+    const list=rows.slice(1).map(r=>({date:R.normDate(r[di]),amount:Math.abs(num(r[ai])),note:ni>=0?r[ni]:'',category:ci>=0&&R.EXPENSE_CATS.includes(r[ci])?r[ci]:'Other'})).filter(x=>x.amount>0);
+    openModal('<h2>Import '+list.length+' expenses</h2><p class="mdesc">Untick anything that is not a business expense. You can change categories after import.</p><div class="table-wrap" style="max-height:50vh;overflow:auto"><table><thead><tr><th></th><th>Date</th><th>Description</th><th class="num">Amount</th></tr></thead><tbody>'+
+      list.map((x,i)=>'<tr><td><input type="checkbox" checked data-i="'+i+'"></td><td>'+R.fmtDate(x.date)+'</td><td>'+esc(x.note)+'</td><td class="num">'+money(x.amount)+'</td></tr>').join('')+
+      '</tbody></table></div><div class="foot"><button class="btn" data-act="close">Cancel</button><button class="btn primary" id="impGo">Import selected</button></div>',m=>{
+      $('#impGo',m).onclick=()=>{let n=0;$$('input[data-i]',m).forEach(cb=>{if(cb.checked){App.data.expenses.push(Object.assign({id:R.uid()},list[+cb.dataset.i]));n++;}});R.save();closeModal();R.toast(n+' expenses imported');R.render();};
+    },true);
+  });
+}
+
+/* ================= sample mode ================= */
+function enterSample(){if(App.sample)return;App.real=App.data;App.data=R.makeSample();App.sample=true;R.applyTheme();App.filters={};location.hash='home';R.render();}
+function exitSample(){if(!App.sample)return;App.data=App.real;App.real=null;App.sample=false;R.applyTheme();App.filters={};location.hash='home';R.render();}
+
+function welcome(){
+  openModal('<h2>Welcome to Resale Ledger 👋</h2><p class="mdesc">Track every item, every sale and the true profit you keep — offline, private and with no subscription.</p>'+
+    '<div class="welcome-choices"><button class="choice" id="wMine"><b>🏪 Start my shop</b><span>Begin with an empty shop and add your own items.</span></button><button class="choice" id="wSample"><b>🧪 Explore a sample shop</b><span>See every screen filled with example data first. Nothing is saved.</span></button></div>'+
+    '<div class="form mt"><div class="full"><label class="f">Shop name (you can change it later)</label><input type="text" id="wName" placeholder="My Resale Shop"></div></div>',m=>{
+    const done=()=>{const n=$('#wName',m).value.trim();if(n)App.data.settings.shopName=n;App.data.settings.welcomed=true;R.save();closeModal();};
+    $('#wMine',m).onclick=()=>{done();R.render();};
+    $('#wSample',m).onclick=()=>{done();enterSample();};
+  });
+}
+
+/* ================= events ================= */
+const ACTS={
+  close:closeModal, menu:()=>$('#side').classList.toggle('open'), print:()=>window.print(),
+  go:el=>{location.hash=el.dataset.p;},
+  'new-item':()=>itemForm(), 'edit-item':el=>itemForm(R.itemById(el.dataset.id)),
+  'del-item':el=>{const it=R.itemById(el.dataset.id);const linked=App.data.sales.filter(s=>s.itemId===it.id).length;
+    confirmBox('Delete “'+it.title+'”?',linked?'This item has '+linked+' sale(s). The sales stay, but they will lose the item cost.':'This cannot be undone.','Delete',()=>{
+      App.data.sales.forEach(s=>{if(s.itemId===it.id){s.title=it.title;s.cost=it.cost;s.itemId='';}});
+      App.data.items=App.data.items.filter(i=>i.id!==it.id);R.save();R.toast('Item deleted');R.render();});},
+  sell:el=>saleForm(null,el.dataset.id),
+  'new-sale':()=>saleForm(), 'edit-sale':el=>saleForm(App.data.sales.find(s=>s.id===el.dataset.id)),
+  'del-sale':el=>{const s=App.data.sales.find(x=>x.id===el.dataset.id);confirmBox('Delete this sale?','“'+R.saleTitle(s)+'” will go back to your inventory as Listed.','Delete sale',()=>{
+      const it=s.itemId?R.itemById(s.itemId):null;if(it&&it.status==='Sold')it.status='Listed';App.data.sales=App.data.sales.filter(x=>x!==s);R.save();R.toast('Sale deleted');R.render();});},
+  'new-exp':()=>expForm(), 'edit-exp':el=>expForm(App.data.expenses.find(x=>x.id===el.dataset.id)),
+  'del-exp':el=>confirmBox('Delete this expense?','This cannot be undone.','Delete',()=>{App.data.expenses=App.data.expenses.filter(x=>x.id!==el.dataset.id);R.save();R.render();}),
+  'new-trip':()=>tripForm(), 'edit-trip':el=>tripForm(App.data.trips.find(x=>x.id===el.dataset.id)),
+  'del-trip':el=>confirmBox('Delete this trip?','This cannot be undone.','Delete',()=>{App.data.trips=App.data.trips.filter(x=>x.id!==el.dataset.id);R.save();R.render();}),
+  'new-plat':()=>platForm(), 'edit-plat':el=>platForm(R.platformById(el.dataset.id)),
+  'del-plat':el=>confirmBox('Delete this platform?','Items listed on it will show no platform.','Delete',()=>{App.data.platforms=App.data.platforms.filter(p=>p.id!==el.dataset.id);R.save();R.render();}),
+  'reset-plat':()=>confirmBox('Restore default fees?','Fee settings for the built-in platforms go back to the defaults. Custom platforms you added stay.','Restore',()=>{
+      R.DEFAULT_PLATFORMS.forEach(dp=>{const p=App.data.platforms.find(x=>x.id===dp.id);if(p)Object.assign(p,JSON.parse(JSON.stringify(dp)));else App.data.platforms.push(JSON.parse(JSON.stringify(dp)));});R.save();R.render();}),
+  relist:el=>{const it=R.itemById(el.dataset.id);it.listedDate=today();R.save();R.toast('Marked as relisted today');R.render();},
+  reprice:el=>{const it=R.itemById(el.dataset.id);it.listPrice=R.round2(num(it.listPrice)*0.9);it.listedDate=today();R.save();R.toast('New price '+money(it.listPrice));R.render();},
+  'qa-add':()=>R.qaAdd(),
+  theme:el=>{App.data.settings.theme=el.dataset.id;R.save();R.applyTheme();R.render();},
+  mode:el=>{App.data.settings.mode=el.dataset.id;R.save();R.applyTheme();R.render();},
+  backup, restore, export:el=>exportCSV(el.dataset.what), 'import-exp':importExpenses,
+  sample:enterSample, 'exit-sample':exitSample,
+  wipe:()=>{if(App.sample){R.toast('Open your own shop first');return;}confirmBox('Delete ALL your data?','Every item, sale, expense and trip in this browser will be erased. Download a backup first if you might need it.','Delete everything',()=>{
+      const s=App.data.settings;App.data=R.emptyData();App.data.settings=Object.assign(R.defaultSettings(),{shopName:s.shopName,currency:s.currency,theme:s.theme,mode:s.mode,welcomed:true});R.save();R.toast('All data deleted');R.render();});}
+};
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');
+  if(el){const f=ACTS[el.dataset.act];if(f){e.preventDefault();f(el);}return;}
+  const thEl=e.target.closest('th[data-sort]');
+  if(thEl){const k=thEl.dataset.sort,f=thEl.dataset.field;const cur=App.filters[k]||'';App.filters[k]=cur===f+':a'?f+':d':f+':a';R.render();return;}
+  if(e.target.id==='overlay')closeModal();
+  if(window.innerWidth<=860&&!e.target.closest('#side')&&$('#side').classList.contains('open'))$('#side').classList.remove('open');
+});
+let filterT;
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.filter)return;
+  App.filters[el.dataset.filter]=el.value;clearTimeout(filterT);
+  if(el.type==='search'){const pos=el.selectionStart;filterT=setTimeout(()=>{R.render();const n=$('[data-filter="'+el.dataset.filter+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}},180);}
+  else R.render();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#overlay').classList.contains('show'))closeModal();});
+window.addEventListener('hashchange',()=>{App.page=(location.hash||'#home').slice(1);R.render();window.scrollTo(0,0);});
+
+/* ================= init ================= */
+function getFull(){
+  openModal('<h2>Get the full Resale Ledger app</h2><p class="mdesc">This is the free demo with a fictional sample shop. The full app is one HTML file you download and keep: your own shop, saved data, backup & restore, CSV import/export and printable reports. One-time payment, no subscription.</p>'+
+    '<ul style="margin:0 0 6px;padding-left:18px"><li>Works offline on computer and phone</li><li>Your data stays on your own device</li><li>13 screens, 8 colour themes, light & dark</li></ul>'+
+    '<div class="foot"><button class="btn" data-act="close">Keep exploring</button><a class="btn primary" href="'+window.RL_DEMO.url+'" target="_blank" rel="noopener">Get it on Etsy →</a></div>');
+}
+function init(){
+  if(window.RL_DEMO){
+    App.data=R.makeSample();App.data.settings.shopName='Second Spin Resale (Demo)';App.sample=true;R.applyTheme();
+    ['backup','restore','export','import-exp','wipe','exit-sample','sample'].forEach(k=>{ACTS[k]=getFull;});ACTS['get-full']=getFull;
+    App.page=(location.hash||'#home').slice(1);R.render();setTimeout(getFull,25000);return;
+  }
+  R.load();R.applyTheme();
+  App.page=(location.hash||'#home').slice(1);
+  R.render();
+  if(!App.data.settings.welcomed)welcome();
+  else{const lb=App.data.settings.lastBackup;if(App.data.items.length>5&&(!lb||R.daysBetween(lb,today())>14))setTimeout(()=>R.toast('Reminder: download a backup from Settings'),1200);}
+}
+window.RL.ACTS=ACTS;window.RL.enterSample=enterSample;window.RL.exitSample=exitSample;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
+</script>
+</body>
+</html>
